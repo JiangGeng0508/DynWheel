@@ -108,7 +108,7 @@ internal static class SkyChecks
                 }
                 float dx = x - a.X, dy = y - a.Y;
                 bool close = dx * dx + dy * dy < 28 * 28;
-                if (close && (node < 0 || (map.Number == 2 ? a.Ready : a.Charge[node] == 100))) break;
+                if (close && (node < 0 || (map.Number == 2 ? a.Ready : a.Charge[node] >= 180))) break;
                 var input = new Controls(close ? 0 : dx / 30, close ? 0 : dy / 30,
                     Nova: a.Foes.Any(f => MathF.Abs(f.X-a.X)+MathF.Abs(f.Y-a.Y)<210),
                     Heal: a.Trip.Hp < 60);

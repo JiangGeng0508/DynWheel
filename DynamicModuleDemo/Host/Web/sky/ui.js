@@ -153,7 +153,7 @@ export class UI {
     el('health').style.width=v.hp/v.maxHp*100+'%'
     el('xp').style.width=v.xp/v.next*100+'%'
     el('health').classList.toggle('low',v.hp/v.maxHp<.32)
-    const task=a.ready?t.gate:t['task'+v.stage]+(v.stage<2?'　'+a.charge.filter(n=>n===100).length+'/3':'')
+    const task=a.ready?t.gate:t['task'+v.stage]+(v.stage<2?'　'+a.charge.filter(n=>n>=180).length+'/3':'')
     if(this.lastTask!==task) {
       el('target').innerHTML='<small>0'+(v.stage+1)+'　'+t['stage'+v.stage]+'</small><b>'+task+'</b>'
       this.lastTask=task

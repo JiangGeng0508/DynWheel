@@ -6,6 +6,8 @@ namespace SkyPilotModule;
 
 public sealed partial class Pilot : IGameModule
 {
+    private const int ObjectiveCharge = 180;
+
     public void OnLoad(IModuleContext ctx)
     {
         string[] names = ["atlas.png", "cover.png", "theme.mp3", "zh.json", "en.json", "ja.json"];
@@ -183,16 +185,16 @@ public sealed partial class Pilot : IGameModule
             for (int i = 0; i < map.Nodes.Length; i++)
             {
                 var n = map.Nodes[i];
-                if (a.Charge[i] == 100 || Range(a, n.X, n.Y) > 81) continue;
+                if (a.Charge[i] >= ObjectiveCharge || Range(a, n.X, n.Y) > 81) continue;
                 a.Charge[i] += v.Stage == 0 ? 1 : 2;
-                if (a.Charge[i] < 100) continue;
+                if (a.Charge[i] < ObjectiveCharge) continue;
                 v.Coins += v.Stage == 0 ? 3 : 6;
                 v.Feathers++;
                 v.Score += 350;
                 v.Xp += 3;
                 cues.Add(new("node", n.X, n.Y));
             }
-            if (a.Charge.All(val => val == 100))
+            if (a.Charge.All(val => val >= ObjectiveCharge))
             {
                 a.Ready = true;
                 cues.Add(new("gate", map.Gate.X, map.Gate.Y));

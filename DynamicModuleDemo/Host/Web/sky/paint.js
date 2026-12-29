@@ -142,7 +142,7 @@ export class Painter {
     const pointers=[]
     const objectiveColor=o.contrast?'#fff':sun
     if(stage!==2)p.nodes.forEach(({x,y},i)=>{
-      const q=a.charge[i]/100,done=q>=1
+      const q=a.charge[i]/180,done=q>=1
       const color=done?ice:objectiveColor
       this.ring(x,y,81,shade,5,1,done?'#54ffee22':'#ffed6925')
       this.ring(x,y,81,color,2)

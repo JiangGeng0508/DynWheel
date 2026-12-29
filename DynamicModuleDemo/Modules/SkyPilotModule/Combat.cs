@@ -11,9 +11,9 @@ public sealed partial class Pilot
         if (a.Ready) return;
         void Add(int kind, Point p, int delay)
         {
-            int hp = kind switch { 0 => 24, 1 => 53, 2 => 38, _ => v.Mode == 1 ? 3600 : 1800 };
+            int hp = kind switch { 0 => 24, 1 => 53, 2 => 38, _ => 2300 };
             if (kind != 3) hp += 7 * v.Stage;
-            if (v.Mode == 1) hp = hp * 13 / 10;
+            if (v.Mode == 1) hp = kind == 3 ? hp * 2 : hp * 13 / 10;
             a.Foes.Add(new Foe(++a.Serial, kind, p.X, p.Y, hp, delay));
         }
         if (a.Tick == 1)
