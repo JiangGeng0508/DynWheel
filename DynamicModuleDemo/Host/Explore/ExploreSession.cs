@@ -17,11 +17,13 @@ internal sealed class ExploreSession : IDisposable
     public int Revision { get; private set; }
     public int Assets => _assets.ActiveAssetCount;
     public int Subscriptions => _events.SubscriptionCount;
+    public RegionStream Regions { get; }
 
     public ExploreSession(string moduleDir)
     {
         _assets = new AssetSystem(moduleDir);
         _loader = new ModuleLoader(moduleDir, _assets, _events, (id, text) => Console.WriteLine($"[{id}] {text}"));
+        Regions = new RegionStream(_loader, _events);
         _player = _loader.Load("player");
         try { Switch("shrine"); }
         catch { Dispose(); throw; }
@@ -54,9 +56,12 @@ internal sealed class ExploreSession : IDisposable
         if (id is not ("shrine" or "dunes" or "aurora")) throw new ArgumentException("未知场景");
         if (id == _scene?.ModuleId) return;
         var old = _scene;
-        (_scene, World) = Prepare(id);
+        var next = Prepare(id);
+        if (old is not null) Regions.Clear(World);
+        (_scene, World) = next;
         Revision++;
         Release(old);
+        if (World.Regions.Count != 0) Step(new());
         Console.WriteLine($"  player + {id}  |  活跃资产 {Assets}  事件订阅 {Subscriptions}");
     }
 
@@ -65,7 +70,9 @@ internal sealed class ExploreSession : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         var frame = new PlayerFrame(World, input);
         _events.Publish(frame);
-        return frame.Result ?? throw new InvalidOperationException("没有玩家控制器应答");
+        var player = frame.Result ?? throw new InvalidOperationException("没有玩家控制器应答");
+        Regions.Update(World, player.Z);
+        return player;
     }
 
     private static void Release(ModuleHandle? module)
@@ -79,7 +86,11 @@ internal sealed class ExploreSession : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        try { Release(_scene); }
+        try
+        {
+            try { if (_scene is not null) Regions.Clear(World); }
+            finally { Release(_scene); }
+        }
         finally { Release(_player); }
         Console.WriteLine($"已退出  |  活跃资产 {Assets}  事件订阅 {Subscriptions}");
         if (Assets != 0 || Subscriptions != 0)

@@ -1,0 +1,7 @@
+{
+  "id": "coast",
+  "assemblyPath": "RegionModule.dll",
+  "entryType": "RegionModule.RegionEntry",
+  "dependencies": ["aurora"],
+  "assets": ["explore/regions/coast.json"]
+}

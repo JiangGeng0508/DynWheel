@@ -11,7 +11,7 @@
 | ![樱林中的鸟居与石灯](docs/shrine.jpg) | ![沙丘间的方尖碑与金字塔](docs/dunes.jpg) | ![夏日海滩上的棕榈、救生塔和帆船](docs/aurora.jpg) |
 | **1** · 穿过鸟居，沿红桥过河 | **2** · 绕过方尖碑，探访绿洲 | **3** · 走过沙滩，到帆船旁涉水寻星 |
 
-Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署四个 3D 插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
+Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署三个场景、一个玩家控制器和一个共用区域插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
 
 ```powershell
 cd DynamicModuleDemo
@@ -38,6 +38,20 @@ dotnet run --project Host -- --play3d
 | 触控 | 左侧摇杆推到边缘奔跑，滑动画面转向，右侧箭头跳跃 |
 | 退出 | 在手册中点“退出游戏”或在终端按 Ctrl+C。退出后进度清空 |
 
+### 在同一张海滩地图里跨区
+
+按 **3** 到夏日海滩，按 **R** 面向大海。按住 **W** 从椰林营地经过救生海岸，继续涉水到[浅海帆湾](docs/bay.jpg)。左上角显示所在区域，随时按 **H** 暂停并查看已加载的区域。按 **S** 可以原路返回，只需看终端中的 `+ 加载区域` 和 `- 卸载区域` 即可跟踪模块进出。
+
+| 区域 | 范围（米） | 局部资产 |
+| --- | --- | --- |
+| 椰林营地 | Z 从 9 到 23 | [帐篷、冲浪板、沙滩球](Host/modules/explore/regions/camp.json) |
+| 救生海岸 | Z 从 -6 到 9 | [彩色遮阳伞、冲浪板、帐篷](Host/modules/explore/regions/coast.json) |
+| 浅海帆湾 | Z 从 -23 到 -6 | [近海帆船、浮标、沙洲遮阳伞](Host/modules/explore/regions/bay.json) |
+
+出生点 Z 为 16，营地和海岸已加载。走到 Z 小于 -15 的深处只剩帆湾。距离区域 **7 米以内** 开始加载，离开 **超过 9 米** 才释放。中间的 2 米缓冲带能防止在边界反复读盘。试着走到浮标处，确认营地已卸载，修改 `camp.json` 第一把遮阳伞的 `scale`，再返回营地就能看到变化。区域文件暂时缺失或格式错误时，宿主保留现有内容并定时重试。
+
+[RegionStream](Host/Explore/RegionStream.cs) 按玩家位置选择区域。三个描述符分别实例化 [RegionModule](Modules/RegionModule/RegionEntry.cs)，每个区域都有独立的加载上下文、资产作用域和事件订阅。海岸线、主要地标、星芒和玩家常驻。跨区只同步有变化时的区域物件集合，保留未变化区域的 GPU 缓冲，直接释放离开区域的缓冲和碰撞体。当前示例按 Z 轴分带、同步读取小型本地 JSON，神社和王陵仍采用整图加载。
+
 ### 模块如何协作
 
 | 模块 | 入口 | 作用 |
@@ -49,9 +63,9 @@ dotnet run --project Host -- --play3d
 
 第三个场景已由极光星台热替换为夏日海滩。为兼容已启动的宿主和玩家进度，保留了 `aurora` 标识、原 DLL 文件名、入口名及三枚星芒的顺序。[海滩配置](Host/modules/explore/aurora.json) 控制名称、天空和沙地配色。修改浏览器模型或着色器后，将改过的 Web 文件复制到宿主输出目录的 `Web/`，再刷新页面即可，无需重启宿主。
 
-[ExploreSession](Host/Explore/ExploreSession.cs) 持有玩家句柄。场景也在描述符里声明依赖 `player`。切换时先加载目标 DLL，以带 ID 的 `SceneRequest` 取得地图，成功后才释放旧场景。若目标 DLL 或资产加载失败，修好文件后可再次选择。每次成功切换都会在终端检查旧实例、程序集与加载上下文的弱引用，三项应均为 `False`。稳定时只有玩家和一个场景，**2 份资产、2 个订阅**，退出时两项归零。
+[ExploreSession](Host/Explore/ExploreSession.cs) 持有玩家句柄。场景也在描述符里声明依赖 `player`。切换时先加载目标 DLL，以带 ID 的 `SceneRequest` 取得地图，成功后才释放旧区域及场景。若目标 DLL 或资产加载失败，修好文件后可再次选择。切换场景时终端检查旧实例、程序集与加载上下文的弱引用，三项应均为 `False`。玩家和一个场景共 **2 份资产、2 个订阅**，每个在线区域各加 1。区域句柄在离开时立即释放，弱引用在累计 16 个或离开场景时批量检查，退出时计数归零。
 
-[ExploreServer](Host/Explore/ExploreServer.cs) 串行处理输入。[共享契约](Host.Contracts/Exploration.cs) 传递高度网格、地标、碰撞体和玩家状态。玩家只保留各场景的位置、朝向、跳跃状态和拾取记录。浏览器的 [WebGL 2 渲染器](Host/Web/render.js) 只在进入场景时接收完整地图，平时按输入获取玩家状态。地形与碰撞共用同一网格和三角形划分。
+[ExploreServer](Host/Explore/ExploreServer.cs) 串行处理输入。[共享契约](Host.Contracts/Exploration.cs) 传递高度网格、地标、碰撞体和玩家状态。玩家只保留各场景的位置、朝向、跳跃状态和拾取记录。浏览器的 [WebGL 2 渲染器](Host/Web/render.js) 进入场景时接收基础地图，区域集合和基础地图使用独立版本号。地形与碰撞共用同一网格和三角形划分。
 
 ### 不退出宿主，修改一处场景
 
@@ -68,7 +82,7 @@ Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Ho
 
 ### 3D 自动验收
 
-用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、六种有向切换、重新进入、全部九枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
+用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩区域预加载与卸载、六种有向切换、重新进入、全部九枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
 
 ## 烽火隘口 · 回合制守城
 

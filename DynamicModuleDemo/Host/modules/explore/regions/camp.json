@@ -1,0 +1,10 @@
+[
+  {"kind": "parasolBlue", "x": -5, "z": 16, "scale": 1.16, "yaw": 0.24, "radius": 0.18, "height": 3.4},
+  {"kind": "parasol", "x": 6.8, "z": 15, "scale": 0.97, "yaw": -0.7, "radius": 0.16, "height": 2.9},
+  {"kind": "boards", "x": 4, "z": 13, "scale": 1.1, "yaw": -0.36, "radius": 0.95, "height": 2.55, "halfDepth": 0.25},
+  {"kind": "ball", "x": -2, "z": 12, "scale": 1, "yaw": 0, "radius": 0.37, "height": 0.78},
+  {"kind": "ball", "x": 5.1, "z": 17, "scale": 0.82, "yaw": 1, "radius": 0.32, "height": 0.65},
+  {"kind": "tent", "x": -14, "z": 18, "scale": 1.1, "yaw": 2.3, "radius": 2.7, "height": 4},
+  {"kind": "tent", "x": 18, "z": 16, "scale": 0.91, "yaw": -1.2, "radius": 2.25, "height": 4},
+  {"kind": "boards", "x": -11, "z": 20, "scale": 0.96, "yaw": 0.48, "radius": 0.92, "height": 2.4, "halfDepth": 0.25}
+]

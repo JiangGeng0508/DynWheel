@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Host.Contracts;
 
@@ -26,6 +27,17 @@ public sealed record Landscape(string Name, string Sky, int Seed, string Zenith,
 public sealed record Prop(string Kind, float X, float Z, float Scale = 1, float Yaw = 0,
     float Radius = 0, float Height = 0, float HalfDepth = 0);
 
+public sealed record Region(string Id, string Name, float MinZ, float MaxZ)
+{
+    public float Distance(float z) => MathF.Max(0, MathF.Max(MinZ - z, z - MaxZ));
+}
+
+public sealed class RegionRequest(string id)
+{
+    public string Id { get; } = id;
+    public Prop[]? Props { get; set; }
+}
+
 public sealed class World(string id, Landscape style, Spot spawn)
 {
     public string Id { get; } = id;
@@ -36,6 +48,8 @@ public sealed class World(string id, Landscape style, Spot spawn)
     public List<Spot> Stars { get; } = [];
     public List<Spot> Path { get; } = [];
     public List<Prop> Props { get; } = [];
+    public List<Region> Regions { get; } = [];
+    [JsonIgnore] public List<Prop> RegionalProps { get; } = [];
     public int Extent { get; } = 34;
     public float[] Heights { get; private set; } = [];
 

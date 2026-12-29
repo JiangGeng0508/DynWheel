@@ -1,0 +1,14 @@
+[
+  {"kind": "sail", "x": -17, "z": -15, "scale": 0.79, "yaw": 0.42, "radius": 2, "height": 5.5, "halfDepth": 0.73},
+  {"kind": "sail", "x": 18, "z": -18, "scale": 0.8, "yaw": -0.57, "radius": 2, "height": 5.5, "halfDepth": 0.73},
+  {"kind": "parasolBlue", "x": -13, "z": -10, "scale": 0.75, "yaw": 0.35, "radius": 0.15, "height": 2.6},
+  {"kind": "buoy", "x": -20, "z": -21.33, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": -15, "z": -21.49, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": -10, "z": -21.21, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": -5, "z": -20.73, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": 0, "z": -20.5, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": 5, "z": -20.73, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": 10, "z": -21.21, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": 15, "z": -21.49, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8},
+  {"kind": "buoy", "x": 20, "z": -21.33, "scale": 1, "yaw": 0, "radius": 0.23, "height": 0.8}
+]

@@ -90,7 +90,13 @@ public sealed class PlayerEntry : IGameModule
         float edge = world.Limit - _radius;
         v.X = Math.Clamp(v.X, -edge, edge);
         v.Z = Math.Clamp(v.Z, -edge, edge);
-        foreach (var p in world.Props)
+        SeparateProps(v, world, world.Props, edge);
+        SeparateProps(v, world, world.RegionalProps, edge);
+    }
+
+    private void SeparateProps(Visit v, World world, List<Prop> props, float edge)
+    {
+        foreach (var p in props)
         {
             if (p.Radius <= 0) continue;
             float dx = v.X - p.X, dz = v.Z - p.Z, radius = _radius;

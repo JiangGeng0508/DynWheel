@@ -7,7 +7,7 @@ namespace Host.Explore;
 
 internal static class ExploreServer
 {
-    private sealed record Command(int Revision, string? Scene, PlayerInput? Input);
+    private sealed record Command(int Revision, string? Scene, PlayerInput? Input, int RegionVersion = -1);
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public static async Task<int> Run(string moduleDir, bool openBrowser)
@@ -86,9 +86,21 @@ internal static class ExploreServer
             response.StatusCode = 403;
             return false;
         }
+        // 场景版本控制地形快照，区域版本仅控制局部物件。未变化时只发送玩家数据。
+        object Snapshot(PlayerInput input, bool refresh, int regionVersion)
+        {
+            var player = session.Step(input);
+            var stream = session.Regions;
+            return new
+            {
+                session.Revision, world = refresh ? session.World : null, player,
+                regionVersion = stream.Version, regionWarning = stream.Warning,
+                regions = refresh || stream.Version != regionVersion ? stream.Content : null
+            };
+        }
         if (request.HttpMethod == "GET" && path == "/state")
         {
-            await Send(new { session.Revision, session.World, player = session.Step(new()) });
+            await Send(Snapshot(new(), true, -1));
         }
         else if (request.HttpMethod == "GET" && path is "/" or "/style.css" or "/app.js" or "/render.js"
                  or "/geometry.js" or "/models.js" or "/world.js")
@@ -139,11 +151,7 @@ internal static class ExploreServer
                 }
             }
             bool refresh = command.Revision != session.Revision;
-            await Send(new
-            {
-                session.Revision, world = refresh ? session.World : null,
-                player = session.Step(refresh ? new() : command.Input ?? new())
-            });
+            await Send(Snapshot(refresh ? new() : command.Input ?? new(), refresh, command.RegionVersion));
         }
         else response.StatusCode = 404;
         return false;

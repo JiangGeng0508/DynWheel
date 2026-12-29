@@ -112,6 +112,9 @@ function radar(p) {
     });
 }
 
+let regionVersion = -1,
+    regionWarning = null,
+    retryAfter = 0;
 function accept(data) {
     if (data.error) {
         notify('切换失败，已保留当前场景。' + data.error, 6000);
@@ -121,7 +124,7 @@ function accept(data) {
     if (data.world) {
         world = data.world;
         revision = data.revision;
-        graphics.load(world, next);
+        graphics.load(world, next, data.regions ?? {});
         pose = { ...next };
         $('name').textContent = world.style.name;
         for (const b of scenes) b.setAttribute('aria-pressed', String(b.dataset.scene === world.id));
@@ -149,6 +152,25 @@ function accept(data) {
             }
         }
     }
+    if (data.regions) {
+        if (!data.world) graphics.updateRegions(world, data.regions, data.regionVersion !== regionVersion + 1);
+        regionVersion = data.regionVersion;
+        const active = world.regions.filter((area) => Object.hasOwn(data.regions, area.id));
+        $('loaded').hidden = !world.regions.length;
+        $('loaded').textContent =
+            '已加载 ' +
+            active.length +
+            ' / ' +
+            world.regions.length +
+            '　' +
+            active.map((area) => area.name).join(' · ');
+    }
+    const area = world.regions.find((area) => next.z >= area.minZ && next.z <= area.maxZ);
+    $('region').hidden = !area;
+    $('region').textContent = area?.name ?? '';
+    if (data.regionWarning && data.regionWarning !== regionWarning) notify(data.regionWarning);
+    regionWarning = data.regionWarning;
+    if (regionWarning) retryAfter = performance.now() + 1700;
     player = next;
     $('mission').textContent = next.mask === 7 ? '本境已集齐' : '收集星芒';
     $('score').textContent = next.mask.toString(2).replaceAll('0', '').length + ' / 3';
@@ -192,7 +214,8 @@ async function send() {
         !input.forward &&
         !input.right &&
         !player.airborne &&
-        !player.speed
+        !player.speed &&
+        (!regionWarning || performance.now() < retryAfter)
     ) {
         elapsed = 0;
         return;
@@ -203,7 +226,7 @@ async function send() {
     elapsed = turn = tilt = 0;
     jump = home = restart = false;
     try {
-        const data = await post('/input', { revision, scene, input });
+        const data = await post('/input', { revision, regionVersion, scene, input });
         if (!ended && !lost) {
             accept(data);
             if (input.home || input.restart) pose = { ...player };

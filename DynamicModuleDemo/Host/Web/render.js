@@ -1,5 +1,5 @@
 import { add, mul, mix, cross, unit, rgb, clamp, ground } from './geometry.js';
-import { landscape, actors } from './world.js';
+import { landscape, actors, regionMesh } from './world.js';
 
 const view = `
 uniform vec3 eye, right, up, forward;
@@ -193,6 +193,10 @@ function batch(gl, layout, usage) {
     });
     gl.bindVertexArray(null);
     return {
+        dispose() {
+            gl.deleteVertexArray(vao);
+            gl.deleteBuffer(buffer);
+        },
         upload(data) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, data, usage);
@@ -280,7 +284,36 @@ export function renderer(canvas) {
         bursts = [],
         mask = 0,
         speed = 0;
-    function load(w, p) {
+    const regions = new Map();
+    function drawStatic() {
+        land.draw();
+        for (const part of regions.values()) part.draw();
+    }
+
+    function updateRegions(w, content, reset = false) {
+        for (const [id, part] of regions) {
+            if (!reset && Object.hasOwn(content, id)) continue;
+            part.dispose();
+            regions.delete(id);
+        }
+        for (const [id, props] of Object.entries(content)) {
+            if (regions.has(id)) continue;
+            const part = batch(gl, [3, 3, 3, 1], gl.STATIC_DRAW);
+            part.upload(regionMesh(w, props));
+            regions.set(id, part);
+        }
+        // 镜头遮挡和阴影必须与宿主当前生效的碰撞体同步。
+        scene = { ...w, props: w.props.concat(...Object.values(content)) };
+        gl.enable(gl.DEPTH_TEST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+        gl.viewport(0, 0, size, size);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        depth(lighting);
+        drawStatic();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    function load(w, p, content) {
         scene = w;
         mask = p.mask;
         bursts = [];
@@ -308,13 +341,7 @@ export function renderer(canvas) {
             ][period],
         };
         land.upload(landscape(w));
-        gl.enable(gl.DEPTH_TEST);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-        gl.viewport(0, 0, size, size);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
-        depth(lighting);
-        land.draw();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        updateRegions(w, content, true);
     }
     function draw(p, t, dt) {
         const scale = Math.min(devicePixelRatio, 1.7, Math.sqrt(2220000 / (innerWidth * innerHeight)));
@@ -356,7 +383,7 @@ export function renderer(canvas) {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.enable(gl.DEPTH_TEST);
         world(values);
-        land.draw();
+        drawStatic();
         values.cutaway = 0;
         world(values);
         moving.draw();
@@ -368,5 +395,5 @@ export function renderer(canvas) {
         gl.disable(gl.BLEND);
         gl.depthMask(true);
     }
-    return { load, draw };
+    return { load, draw, updateRegions };
 }

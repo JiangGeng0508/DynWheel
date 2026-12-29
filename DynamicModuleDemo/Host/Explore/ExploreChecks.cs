@@ -23,7 +23,10 @@ internal static class ExploreChecks
             void Verify(string id)
             {
                 Check(game.World.Id == id, $"切换到 {id} 失败");
-                Check(game.Assets == 2 && game.Subscriptions == 2, "应只剩常驻玩家与当前场景");
+                int count = 2 + game.Regions.Content.Count;
+                Check(game.Assets == count && game.Subscriptions == count, "常驻玩家、场景及区域引用计数异常");
+                Check(game.Regions.Warning is null, game.Regions.Warning ?? "区域加载失败");
+                if (id != "aurora") Check(count == 2, "跨场景遗留了海滩区域");
             }
 
             Verify("shrine");
@@ -90,8 +93,43 @@ internal static class ExploreChecks
                 Reach(target.X, target.Z);
                 Check((game.Step(new()).Mask & 1 << index) != 0, "接近星芒时未拾取");
             }
+            int beachRevision = game.Revision;
+            void VerifyRegions(params string[] ids)
+            {
+                Verify("aurora");
+                Check(game.Revision == beachRevision, "跨区时重新加载了整张地图");
+                Check(game.Regions.Content.Keys.ToHashSet().SetEquals(ids), "区域集合不符 " + string.Join(",", ids));
+                Check(game.World.RegionalProps.Count == game.Regions.Content.Values.Sum(a => a.Length), "区域碰撞体残留");
+            }
+            VerifyRegions("camp", "coast");
+            Reach(0, 20);
+            VerifyRegions("camp");
+            Reach(0, 16);
+            // 营地冲浪板正前方，横移会被区域的碰撞体挡住。
+            Reach(0, 13);
+            var board = Walk(8, right: 1);
+            Check(board.X < 3.4f && board.X > 2, "未加载营地冲浪板的碰撞体");
+            game.Step(new(Home: true));
+            VerifyRegions("camp", "coast");
+            Reach(0, 0.5f);
+            VerifyRegions("camp", "coast", "bay");
+            int overlapVersion = game.Regions.Version;
+            Reach(0, 2.5f);
+            Reach(0, 0.5f);
+            Check(game.Regions.Version == overlapVersion, "在预加载边缘反复装卸");
+            for (int pass = 0; pass < 4; pass++)
+            {
+                Reach(0, -18);
+                VerifyRegions("bay");
+                Reach(0, 20);
+                VerifyRegions("camp");
+            }
+            game.Regions.CheckRetired();
+            Check(game.Step(new()).Mask == 1, "跨区往返后收集进度改变");
+            Console.WriteLine("区域预加载、边界缓冲、碰撞、连续往返和回收通过");
             Collect(0);
             Reach(0, -5);
+            VerifyRegions("coast", "bay");
             Collect(1);
             Reach(0, -5);
             Reach(-11, -7);

@@ -216,6 +216,13 @@ function terrain(m, w, rng) {
     }
 }
 
+export function regionMesh(w, props) {
+    const mesh = new Mesh(),
+        rng = random(w.style.seed);
+    for (const p of props) prop(mesh, p, ground(w, p.x, p.z), rng);
+    return new Float32Array(mesh.data);
+}
+
 export function landscape(w) {
     const mesh = new Mesh(),
         rng = random(w.style.seed);
