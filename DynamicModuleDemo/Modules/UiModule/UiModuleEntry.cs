@@ -14,7 +14,9 @@ public sealed class UiModuleEntry : IGameModule
         ctx.Subscribe<WaveStartEvent>(evt =>
         {
             var wave = string.Format(format.Asset.Trim(), evt.Wave);
-            _ctx.Log($"{hud.Asset.Trim()}，{wave}");
+            var banner = $"{hud.Asset.Trim()}，{wave}";
+            if (evt.Setup is not null) evt.Setup.Banner = banner;
+            _ctx.Log(banner);
         });
     }
 

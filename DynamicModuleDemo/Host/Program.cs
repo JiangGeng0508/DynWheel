@@ -7,12 +7,26 @@ namespace Host;
 
 internal static class Program
 {
-    public static int Main()
+    public static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
         try
         {
             var moduleDir = Path.Combine(AppContext.BaseDirectory, "modules");
+            if (args is ["--play"])
+            {
+                // 开发时直接读源目录，保存资产后按 R 即可生效。发布目录使用随附的 modules。
+                var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../.."));
+                if (File.Exists(Path.Combine(project, "Host.csproj")))
+                    moduleDir = Path.Combine(project, "modules");
+                return new PlaySession(moduleDir).Run();
+            }
+            if (args.Length != 0)
+            {
+                Console.Error.WriteLine("运行验收请省略参数，进入游戏请使用 dotnet run --project Host -- --play");
+                return 1;
+            }
+
             var assets = new AssetSystem(moduleDir);
             assets.OnAssetUnloaded += address => Console.WriteLine($"  资产已释放 {address}");
             var events = new EventBus();
@@ -94,7 +108,7 @@ internal static class Program
         }
     }
 
-    private static void CheckCollected(params ModuleHandle[] modules)
+    internal static void CheckCollected(params ModuleHandle[] modules)
     {
         GC.Collect();
         GC.WaitForPendingFinalizers();
