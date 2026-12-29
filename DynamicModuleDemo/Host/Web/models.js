@@ -224,68 +224,114 @@ function tent(m) {
     m.tri([0, 5, 0], [1.5, 4.62, 0], [0, 4.23, 0], red);
 }
 
-function observatory(m) {
-    const blue = 0x26638d,
-        brass = 0xe39c49;
-    m.tube(0, -2, 0, 5.9, 5.85, 3.2, rim, 20);
-    m.tube(0, 1.2, 0, 5.42, 5.42, 5.74, blue, 20);
-    for (const h of [1.12, 1.52, 5.8, 6.84, 7.29]) m.tube(0, h, 0, 5.75, 5.75, 0.15, brass, 24);
-    for (let i = 0; i < 16; i++)
-        m.at(0, 0, 0, (i * tau) / 16, 1, () => {
-            m.box(0, 4, 5.36, 1.37, 2.9, 0.29, ink);
-            m.box(0, 4, 5.5, 0.96, 2.57, 0.08, 0xffb751, 0.95);
-            m.box(0, 4.1, 5.57, 1.03, 0.17, 0.1, ink);
-            m.box(0, 4, 5.57, 0.11, 2.66, 0.1, ink);
-            m.box(0.97, 3.73, 5.28, 0.17, 4.5, 0.27, brass);
-        });
-    m.tube(0, 6.88, 0, 6.25, 6.11, 0.38, 0xcbedff, 24);
-    m.orb(0, 7.38, 0, 5.48, 5.32, 5.48, 0x247798, 20, 12);
-    for (let i = 0; i < 12; i++)
-        m.at(0, 7.37, 0, (i * tau) / 12, 1, () => {
-            for (let k = 0; k < 8; k++) {
-                const p = (j) => [0, sin((j * tau) / 32) * 5.4, cos((j * tau) / 32) * 5.5];
-                m.beam(p(k), p(k + 1), 0.082, 0.08, brass, 5);
-            }
-        });
-    const a = [1, 8.52, 0.58],
-        b = [8.8, 14.6, 3.9];
-    m.beam(a, b, 0.84, 1.37, ink, 14);
-    for (const k of [0.44, 0.58, 0.85, 0.99]) {
-        const r = 0.99 + k * 0.48;
-        m.beam(mix(a, b, k - 0.026), mix(a, b, k), r, r, brass, 14);
+function parasol(m, color) {
+    const white = 0xfff7dc;
+    m.tube(0, -0.23, 0, 0.061, 0.052, 3.03, white);
+    m.orb(0, 2.87, 0, 0.11, 0.1, 0.11, gold);
+    for (let i = 0; i < 12; i++) {
+        const a = (i * tau) / 12,
+            b = ((i + 1) * tau) / 12;
+        const point = (angle, r, y) => [r * cos(angle), y, r * sin(angle)];
+        const c = i % 2 ? white : color;
+        const v = point(a, 1.22, 2.57),
+            w = point(b, 1.22, 2.57);
+        const x = point(a, 2.05, 2.11),
+            z = point(b, 2.05, 2.11);
+        m.tri([0, 2.85, 0], w, v, c, 0.17);
+        m.quad(v, w, z, x, c, 0.17);
+        m.tri(x, z, point((a + b) / 2, 2, 1.83), c, 0.17);
+        m.beam([0, 2.45, 0], x, 0.018, 0.016, white, 4);
     }
-    m.beam(b, mix(a, b, 1.01), 1.12, 1.12, 0x60fafa, 14, 0.92);
-    m.tube(0, 12.55, 0, 0.16, 0.1, 1.3, brass);
-    m.ring(0, 14.57, 0, 1.74, 0.12, gold, 0.44, 40, 0.8);
-    m.ring(0, 14.57, 0, 1.36, 0.09, gold, -0.62, 36, 0.88);
-    star(m, 0, 14.57, 0, 1.17, light);
-    m.box(0, 1.32, 5.43, 2.68, 3.84, 0.74, ink);
-    m.box(0, 1.46, 5.82, 2.14, 3.04, 0.08, 0x934633);
-    m.box(0, 3.28, 5.64, 3.42, 0.33, 1.56, ivory);
+    for (const s of [-1, 1]) {
+        m.at(s * 0.82, 0.13, 0.15, s * 0.18, 1, () => {
+            m.box(0, 0, 0, 0.87, 0.065, 2.1, white);
+            for (let j = -2; j <= 2; j++) m.box(0, 0.041, j * 0.34, 0.86, 0.021, 0.145, color);
+            m.orb(0, 0.1, 0.79, 0.38, 0.105, 0.16, white);
+        });
+    }
 }
 
-function lodge(m) {
-    m.box(0, 1, 0, 5.2, 4.35, 4.16, timber);
-    for (let i = 0; i < 8; i++) m.box(0, 0.4 + i * 0.36, 0, 5.29, 0.13, 4.26, 0x944a34);
+function lifeguard(m) {
+    const wood = 0xb1673b,
+        coral = 0xff493e,
+        white = 0xfff8e4;
+    for (const x of [-1.5, 1.5]) for (const z of [-1.17, 1.17]) m.box(x, 0.91, z, 0.21, 2.52, 0.21, wood);
+    for (const s of [-1, 1]) m.beam([s * 1.5, 0.1, 1.2], [-s * 1.5, 1.96, 1.2], 0.09, 0.09, wood, 4);
+    m.box(0, 2.03, 0, 4.48, 0.24, 3.74, wood);
+    m.box(0, 2.84, -0.3, 3.55, 1.45, 2.48, coral);
+    m.box(0, 3.95, -0.3, 3.48, 0.86, 2.41, 0x18516c);
     for (const s of [-1, 1]) {
-        const a = [0, 5.16, -2.68],
-            b = [3.3 * s, 2.78, -2.68];
-        m.tri([-2.58, 3, 2.1 * s], [2.58, 3, 2.1 * s], [0, 5.04, 2.1 * s], timber);
-        m.quad(a, b, add(b, [0, 0, 5.36]), add(a, [0, 0, 5.36]), 0xe0f5ff);
-        m.beam(add(a, [0, 0, 5.4]), add(b, [0, 0, 5.4]), 0.21, 0.21, ivory);
-        m.box(s * 3.24, 2.74, 0, 0.26, 0.29, 5.49, 0xe0f5ff);
-        m.box(s * 1.57, 1.85, 2.2, 1.18, 1.45, 0.12, glow, 1);
-        m.box(s * 1.57, 1.84, 2.3, 1.24, 0.13, 0.08, timber);
-        m.box(s * 1.57, 1.84, 2.3, 0.11, 1.49, 0.08, timber);
-        m.box(s * 1.57, 1.12, 2.34, 1.31, 0.11, 0.38, ivory);
+        m.box(1.73 * s, 3.34, 0.928, 0.13, 2.34, 0.14, white);
+        m.box(0.62 * s, 3.91, 0.92, 0.091, 0.98, 0.09, white);
+        m.box(1.73 * s, 3.94, -1.49, 0.16, 0.92, 0.16, white);
+        m.box(1.77 * s, 3.96, -0.21, 0.12, 1, 0.12, white);
+        m.beam([0.51 * s, 0, 2.36], [0.51 * s, 2.22, 1.72], 0.064, 0.064, white);
+        m.box(s * 1.43, 2.73, 1.76, 1.56, 0.11, 0.1, white);
+        for (let j = 0; j <= 3; j++) m.box(s * (0.66 + j * 0.5), 2.47, 1.76, 0.084, 0.7, 0.079, white);
     }
-    m.box(0, 1, 2.18, 1.24, 2.93, 0.23, ink);
-    m.box(0, 1.59, 2.33, 0.72, 0.76, 0.12, glow, 1);
-    m.box(1.58, 4, 0, 0.78, 3, 0.81, ink);
-    m.box(1.58, 5.5, 0, 1, 0.23, 1, ivory);
+    for (let i = 0; i < 6; i++) m.box(0, 0.3 + i * 0.32, 2.26 - i * 0.094, 1.08, 0.081, 0.28, wood);
+    m.box(0, 3.53, -0.3, 3.75, 0.11, 2.6, white);
+    m.box(0, 4.45, -0.3, 4.28, 0.21, 3.24, white);
+    m.box(0, 4.59, -0.3, 4.33, 0.15, 3.31, coral);
+    m.box(0, 2.93, 0.989, 0.77, 0.212, 0.069, white);
+    m.box(0, 2.93, 0.989, 0.212, 0.77, 0.069, white);
+    m.tube(1.29, 4.62, 0, 0.04, 0.04, 1.87, wood);
+    m.tri([1.29, 6.47, 0], [2.8, 6.07, 0.25], [1.29, 5.75, 0], 0xffbb12);
+    m.ring(1.42, 2.61, 1.92, 0.425, 0.163, white, 0, 24);
+    for (let i = 0; i < 4; i++) {
+        const a = (i * tau) / 4;
+        m.box(1.42 + 0.342 * cos(a), 2.61 + 0.342 * sin(a), 1.93, 0.17, 0.17, 0.04, coral);
+    }
+}
+
+function sail(m) {
+    const white = 0xfffadc,
+        stripe = 0xff5835;
+    m.orb(0, 0.14, 0, 2.84, 0.49, 0.95, 0x175e88, 13, 5);
+    m.orb(0, 0.33, 0, 2.87, 0.25, 0.97, white, 13, 5);
+    m.tube(0, 0.36, 0, 0.064, 0.048, 6.17, 0x905b38);
+    for (const side of [-1, 1]) {
+        const top = [side * 0.13, side < 0 ? 6.37 : 5.34, 0],
+            left = [side * 0.13, 1, 0.01],
+            right = [side * 2.47, 1, 0];
+        for (let i = 0; i < 5; i++) {
+            const t = i / 5,
+                u = t + 0.2;
+            m.quad(
+                mix(left, top, t),
+                mix(right, top, t),
+                mix(right, top, u),
+                mix(left, top, u),
+                side < 0 ? (i % 2 ? white : stripe) : i === 1 ? 0xffbc25 : white,
+                0.32
+            );
+        }
+    }
+    m.tri([0, 6.5, 0], [1.16, 6.26, 0.09], [0, 6.03, 0], stripe);
+}
+
+function beachBall(m) {
+    const v = (lat, a) => [0.41 * sin(lat) * cos(a), 0.39 + 0.41 * cos(lat), 0.41 * sin(lat) * sin(a)];
+    for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 8; j++) {
+            const a = (i * tau) / 8,
+                b = a + tau / 8,
+                u = (j * tau) / 16,
+                k = u + tau / 16;
+            m.quad(v(u, a), v(k, a), v(k, b), v(u, b), [0xff513f, 0xfff8d4, 0x1abdd1, 0xffd849][i % 4]);
+        }
+}
+
+function boards(m) {
+    for (const s of [-1, 1]) {
+        m.orb(s * 0.43, 1.03, 0, 0.39, 1.47, 0.125, s > 0 ? 0xff553d : 0x10c5b7, 10, 9);
+        m.box(s * 0.43, 1.21, 0.114, 0.081, 2.16, 0.031, ivory);
+        m.box(s * 0.43, 1.35, 0.121, 0.73, 0.15, 0.031, gold);
+    }
 }
 
 export function prop(m, p, y, rand) {
+    if (p.kind === 'sail' || p.kind === 'buoy') y = 0;
     m.at(p.x, y, p.z, p.yaw, p.scale, () => {
         switch (p.kind) {
             case 'sakura':
@@ -337,11 +383,25 @@ export function prop(m, p, y, rand) {
                     m.tube(0, i * 1.28 - 1, 0, r, r - 0.27, 1.34, [0xab4840, 0xc25a3e, 0xdb7343][i % 3], 9);
                 }
                 break;
-            case 'observatory':
-                observatory(m);
+            case 'parasol':
+            case 'parasolBlue':
+                parasol(m, p.kind === 'parasol' ? 0xff4c39 : 0x11b3d5);
                 break;
-            case 'lodge':
-                lodge(m);
+            case 'boards':
+                boards(m);
+                break;
+            case 'lifeguard':
+                lifeguard(m);
+                break;
+            case 'ball':
+                beachBall(m);
+                break;
+            case 'sail':
+                sail(m);
+                break;
+            case 'buoy':
+                m.orb(0, 0.08, 0, 0.24, 0.33, 0.24, 0xff5835);
+                m.tube(0, 0.05, 0, 0.243, 0.243, 0.109, 0xfff8dd);
                 break;
         }
     });

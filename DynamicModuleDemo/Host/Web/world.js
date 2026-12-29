@@ -15,7 +15,34 @@ function pathDistance(w, x, z) {
     return distance;
 }
 
+// The running host keeps the original third module ID. The old sky preset
+// is optional, so use the water and daylight data to distinguish this coast.
+const beach = (w) => w.id === 'aurora' && w.style.sky === 'day' && w.water !== null;
 function horizon(m, w, rng) {
+    if (beach(w)) {
+        for (let j = 0; j < 16; j++) {
+            const a = j * 2.4,
+                x = 67 * cos(a),
+                z = 67 * sin(a);
+            for (let i = 0; i < 7; i++)
+                m.orb(
+                    x + i * 2.3,
+                    9 + 6 * (j % 3) + rng() * 2,
+                    z,
+                    5 + rng() * 4,
+                    1 + rng() * 2.3,
+                    5,
+                    0xffffff,
+                    8,
+                    5,
+                    0.98
+                );
+            if (z < 0 && Math.abs(x) < 21) continue;
+            m.orb(x, -1, z, 14, 3.6 + rng() * 3, 11, 0x398d80, 12, 6);
+            m.orb(x + 6, 0, z - 1, 8, 5 + rng() * 5, 6, 0x327675, 9, 5);
+        }
+        return;
+    }
     const night = w.style.sky === 'night',
         sunset = w.style.sky === 'sunset';
     const stone = rgb(night ? 0x30518c : sunset ? 0xba4d38 : 0x517692);
@@ -68,6 +95,7 @@ function horizon(m, w, rng) {
 }
 
 function terrain(m, w, rng) {
+    const coast = beach(w);
     const e = w.extent,
         land = rgb(w.style.ground),
         trail = rgb(w.style.trail);
@@ -82,14 +110,18 @@ function terrain(m, w, rng) {
                 d = pt(x + 1, z + 1);
             const path = pathDistance(w, x + 0.5, z + 0.5);
             let color = mix(land, trail, clamp(2.65 - path + rng() * 0.58));
-            if (w.water !== null && a[1] < w.water + 0.18) color = mix(color, rgb(0xa8875d), 0.54);
+            if (w.water !== null && a[1] < w.water + 0.18)
+                color = mix(color, rgb(coast ? 0xe4b370 : 0xa8875d), 0.54);
             const shade = 0.938 + 0.058 * sin(x * 0.59) * cos(z * 0.51) + rng() * 0.12;
             m.tri(a, c, b, mul(color, shade));
             m.tri(b, c, d, mul(color, shade + 0.021 * (rng() - 0.5)));
         }
     if (w.water !== null) {
         const h = w.water;
-        m.quad([-e, h, -e], [-e, h, e], [e, h, e], [e, h, -e], 0x28b4bb, -1);
+        if (coast) {
+            const r = 105;
+            m.quad([-r, h, -r], [-r, h, r], [r, h, r], [r, h, -r], 0x28b4bb, -2);
+        } else m.quad([-e, h, -e], [-e, h, e], [e, h, e], [e, h, -e], 0x28b4bb, -1);
     }
 
     // Paths, pebbles, clustered wildflowers and tufts.
@@ -98,6 +130,33 @@ function terrain(m, w, rng) {
             z = rng() * 56 - 28,
             y = ground(w, x, z);
         if (w.water !== null && y < w.water) continue;
+        if (coast && (Math.abs(x) < 16 || z < 6)) {
+            if (i % 17 === 0)
+                m.orb(
+                    x,
+                    y + 0.014,
+                    z,
+                    0.067 + rng() * 0.086,
+                    0.044,
+                    0.081,
+                    [0xfff8df, 0xf1977c, 0xe7ac68][i % 3],
+                    6,
+                    3
+                );
+            if (i % 173 === 0)
+                for (let j = 0; j < 5; j++) {
+                    const a = (tau * j) / 5;
+                    m.beam(
+                        [x, y + 0.04, z],
+                        [x + 0.27 * cos(a), y + 0.043, z + 0.27 * sin(a)],
+                        0.082,
+                        0.015,
+                        0xfa7449,
+                        5
+                    );
+                }
+            continue;
+        }
         const path = pathDistance(w, x, z);
         if (path < 2.22) {
             if (rng() < 0.39)
@@ -218,6 +277,19 @@ export function actors(w, p, t, phase, speed, bursts) {
         if (o.kind === 'lamp' || o.kind === 'lantern') {
             lights.push(o.x, ground(w, o.x, o.z) + (o.kind === 'lamp' ? 2.81 : 1.57), o.z, 2.31, 1, 0.49, 0.09);
         }
+    }
+    if (beach(w)) {
+        for (let i = 0; i < 9; i++) {
+            const x = 32 * sin(0.12 * t + i * 0.63),
+                y = 6 + 0.8 * sin(0.51 * t + i) + (i % 4),
+                z = -23 - 5 * cos(0.1 * t + i);
+            for (const side of [-1, 1]) {
+                const tip = [x + side * 0.88, y + 0.22 + 0.23 * sin(3 * t + i), z];
+                m.tri([x, y, z], [x + side * 0.32, y + 0.17, z + 0.25], tip, 0xfffef0, 0.9);
+                m.tri([x, y, z], [x + side * 0.32, y + 0.17, z + 0.25], [x, y, z + 0.28], 0xfffef0, 0.9);
+            }
+        }
+        return { mesh: new Float32Array(m.data), lights: new Float32Array(lights) };
     }
     const rng = random(w.style.seed);
     const night = w.style.sky === 'night',

@@ -6,10 +6,10 @@
 
 扮演背着行囊的小狐狸，在三个世界各找到三枚金色星芒。没有解锁顺序，可以随时往返。先按住 **W** 沿路走到第一枚星芒，按 **2** 前往沙漠，再按 **1** 回神社，确认位置和已收集的星芒都保留了。
 
-| [樱渡神社](docs/shrine.jpg) | [赤沙王陵](docs/dunes.jpg) | [极光星台](docs/aurora.jpg) |
+| [樱渡神社](docs/shrine.jpg) | [赤沙王陵](docs/dunes.jpg) | [夏日海滩](docs/aurora.jpg) |
 | --- | --- | --- |
-| ![樱林中的鸟居与石灯](docs/shrine.jpg) | ![沙丘间的方尖碑与金字塔](docs/dunes.jpg) | ![雪岭上的天文台与木屋](docs/aurora.jpg) |
-| **1** · 穿过鸟居，沿红桥过河 | **2** · 绕过方尖碑，探访绿洲 | **3** · 穿过松林，登上雪坡 |
+| ![樱林中的鸟居与石灯](docs/shrine.jpg) | ![沙丘间的方尖碑与金字塔](docs/dunes.jpg) | ![夏日海滩上的棕榈、救生塔和帆船](docs/aurora.jpg) |
+| **1** · 穿过鸟居，沿红桥过河 | **2** · 绕过方尖碑，探访绿洲 | **3** · 走过沙滩，到帆船旁涉水寻星 |
 
 Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署四个 3D 插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
 
@@ -45,7 +45,9 @@ dotnet run --project Host -- --play3d
 | `player` | [PlayerEntry.cs](Modules/PlayerControllerModule/PlayerEntry.cs) | 常驻，处理移动、重力、跳跃、碰撞、视角和各世界的进度 |
 | `shrine` | [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) | 樱林、河谷、桥和神社 |
 | `dunes` | [DunesEntry.cs](Modules/DunesSceneModule/DunesEntry.cs) | 沙丘、绿洲、营地和王陵 |
-| `aurora` | [AuroraEntry.cs](Modules/AuroraSceneModule/AuroraEntry.cs) | 山脊、松林、村落和天文台 |
+| `aurora` | [AuroraEntry.cs](Modules/AuroraSceneModule/AuroraEntry.cs) | 夏日海滩、浅滩、救生塔和帆船 |
+
+第三个场景已由极光星台热替换为夏日海滩。为兼容已启动的宿主和玩家进度，保留了 `aurora` 标识、原 DLL 文件名、入口名及三枚星芒的顺序。[海滩配置](Host/modules/explore/aurora.json) 控制名称、天空和沙地配色。修改浏览器模型或着色器后，将改过的 Web 文件复制到宿主输出目录的 `Web/`，再刷新页面即可，无需重启宿主。
 
 [ExploreSession](Host/Explore/ExploreSession.cs) 持有玩家句柄。场景也在描述符里声明依赖 `player`。切换时先加载目标 DLL，以带 ID 的 `SceneRequest` 取得地图，成功后才释放旧场景。若目标 DLL 或资产加载失败，修好文件后可再次选择。每次成功切换都会在终端检查旧实例、程序集与加载上下文的弱引用，三项应均为 `False`。稳定时只有玩家和一个场景，**2 份资产、2 个订阅**，退出时两项归零。
 

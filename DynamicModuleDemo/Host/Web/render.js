@@ -107,7 +107,17 @@ void main() {
         lit=texture(shadow,vec3(coord.xy,coord.z-.00052));
     }
     vec3 c=vColor*(fill+key*(.18+max(0.,ndotl)*.82)*(.16+lit*.84));
-    if(emissive<0.) {
+    if(emissive< -1.5) {
+        float shore=world.z+2.4+1.45*sin(world.x*.34)+.012*world.x*world.x;
+        float ripples=sin(world.x*2.1+sin(world.z*7.+clock)*.74+clock*.6);
+        float swell=sin(world.z*4.7+sin(world.x*.95+clock*.8)*.87-clock*1.6);
+        float depth=smoothstep(0.,22.,-shore);
+        c=mix(vec3(.25,.93,.84),vec3(.025,.44,.81),depth);
+        c+=.029*(swell+ripples)+.38*smoothstep(1.6,1.98,ripples+swell);
+        float foam=1.-smoothstep(.09,.39,abs(shore+.51+.31*sin(clock*1.8)+.12*ripples));
+        c=mix(c,vec3(.9,1.,1.),foam*.94);
+        c*=.82+.18*lit;
+    } else if(emissive<0.) {
         float wave=sin(world.x*6.+sin(world.z*17.+clock*1.53)*2.+clock*1.7);
         c=mix(vec3(.064,.52,.61),vec3(.25,.82,.79),.49+.21*wave+.21*sin(world.x*.64+clock));
         c+=smoothstep(.97,1.,wave)*.31*max(0.,sin(world.z*38.+clock));
