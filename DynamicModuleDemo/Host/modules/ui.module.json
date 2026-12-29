@@ -1,0 +1,7 @@
+{
+  "id": "ui",
+  "assemblyPath": "UiModule.dll",
+  "entryType": "UiModule.UiModuleEntry",
+  "dependencies": ["enemy"],
+  "assets": ["ui/hud.txt", "ui/wave-format.txt"]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "enemy",
+  "assemblyPath": "EnemyModule.dll",
+  "entryType": "EnemyModule.EnemyModuleEntry",
+  "dependencies": [],
+  "assets": ["config/goblin.json"]
+}

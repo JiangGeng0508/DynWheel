@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Host.Contracts/Host.Contracts.csproj" />
+  <Project Path="Host/Host.csproj" />
+  <Folder Name="/Modules/">
+    <Project Path="Modules/EnemyModule/EnemyModule.csproj" />
+    <Project Path="Modules/UiModule/UiModule.csproj" />
+  </Folder>
+</Solution>
