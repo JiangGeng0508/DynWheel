@@ -3,7 +3,7 @@ using Host.Contracts;
 
 namespace RegionModule;
 
-// 同一套代码由三个描述符分别实例化，各自拥有可卸载的 ALC 与独立的资产作用域。
+// 每个区域描述符独立实例化，各自拥有可卸载的 ALC 与资产作用域。
 public sealed class RegionEntry : IGameModule
 {
     public void OnLoad(IModuleContext ctx)
@@ -15,7 +15,7 @@ public sealed class RegionEntry : IGameModule
                 p is null || string.IsNullOrWhiteSpace(p.Kind) || !float.IsFinite(p.X) ||
                 !float.IsFinite(p.Z) || !float.IsFinite(p.Yaw) || p.Scale is not (> 0 and <= 5) ||
                 p.Radius is not (>= 0 and <= 4) || p.HalfDepth is not (>= 0 and <= 4) ||
-                p.Height is not (>= 0 and <= 16)))
+                p.Height is not (>= 0 and <= 64)))
             throw new InvalidDataException($"区域 {id} 物件数据无效");
 
         ctx.Subscribe<RegionRequest>(e =>

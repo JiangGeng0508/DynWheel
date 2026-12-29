@@ -27,9 +27,15 @@ public sealed record Landscape(string Name, string Sky, int Seed, string Zenith,
 public sealed record Prop(string Kind, float X, float Z, float Scale = 1, float Yaw = 0,
     float Radius = 0, float Height = 0, float HalfDepth = 0);
 
-public sealed record Region(string Id, string Name, float MinZ, float MaxZ)
+public sealed record Region(string Id, string Name, float MinZ, float MaxZ,
+    float MinX = -1_000_000, float MaxX = 1_000_000, Prop[]? Preview = null)
 {
-    public float Distance(float z) => MathF.Max(0, MathF.Max(MinZ - z, z - MaxZ));
+    public float Distance(float x, float z)
+    {
+        float dx = MathF.Max(0, MathF.Max(MinX - x, x - MaxX));
+        float dz = MathF.Max(0, MathF.Max(MinZ - z, z - MaxZ));
+        return MathF.Sqrt(dx * dx + dz * dz);
+    }
 }
 
 public sealed class RegionRequest(string id)
@@ -44,13 +50,15 @@ public sealed class World(string id, Landscape style, Spot spawn)
     public Landscape Style { get; } = style;
     public Spot Spawn { get; } = spawn;
     public float Limit { get; init; } = 23;
+    public float RegionPrefetch { get; init; } = 7;
+    public float RegionRetain { get; init; } = 9;
     public float? Water { get; init; }
     public List<Spot> Stars { get; } = [];
     public List<Spot> Path { get; } = [];
     public List<Prop> Props { get; } = [];
     public List<Region> Regions { get; } = [];
     [JsonIgnore] public List<Prop> RegionalProps { get; } = [];
-    public int Extent { get; } = 34;
+    public int Extent { get; init; } = 34;
     public float[] Heights { get; private set; } = [];
 
     // 把插件的地形函数烘焙为数值，不能把函数本身交给常驻玩家或宿主。

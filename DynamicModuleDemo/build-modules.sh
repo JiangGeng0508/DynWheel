@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-modules="EnemyModule UiModule PlayerControllerModule ShrineSceneModule DunesSceneModule AuroraSceneModule RegionModule"
+modules="EnemyModule UiModule PlayerControllerModule ShrineSceneModule DunesSceneModule AuroraSceneModule CitySceneModule RegionModule"
 config=${CONFIGURATION:-Debug}
 
 if [ "${1:-}" = "--modules-only" ]; then

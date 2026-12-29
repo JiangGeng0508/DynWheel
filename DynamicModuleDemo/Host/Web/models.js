@@ -1,4 +1,5 @@
 import { add, mul, mix, rgb, tau } from './geometry.js';
+import { cityProp } from './city.js';
 
 const ink = 0x243046,
     rim = 0x375069,
@@ -331,6 +332,10 @@ function boards(m) {
 }
 
 export function prop(m, p, y, rand) {
+    if (p.kind.startsWith('city')) {
+        m.at(p.x, y, p.z, p.yaw, p.scale, () => cityProp(m, p));
+        return;
+    }
     if (p.kind === 'sail' || p.kind === 'buoy') y = 0;
     m.at(p.x, y, p.z, p.yaw, p.scale, () => {
         switch (p.kind) {

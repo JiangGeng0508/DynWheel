@@ -95,6 +95,8 @@ internal static class ExploreServer
             {
                 session.Revision, world = refresh ? session.World : null, player,
                 regionVersion = stream.Version, regionWarning = stream.Warning,
+                streaming = new { stream.Loads, stream.Unloads, recent = stream.Recent,
+                    assets = session.Assets, subscriptions = session.Subscriptions },
                 regions = refresh || stream.Version != regionVersion ? stream.Content : null
             };
         }
@@ -103,7 +105,7 @@ internal static class ExploreServer
             await Send(Snapshot(new(), true, -1));
         }
         else if (request.HttpMethod == "GET" && path is "/" or "/style.css" or "/app.js" or "/render.js"
-                 or "/geometry.js" or "/models.js" or "/world.js")
+                 or "/geometry.js" or "/models.js" or "/world.js" or "/city.js")
         {
             string file = path == "/" ? "index.html" : path[1..];
             response.ContentType = Path.GetExtension(file) switch

@@ -1,0 +1,11 @@
+{
+  "id": "city",
+  "assemblyPath": "CitySceneModule.dll",
+  "entryType": "CitySceneModule.CityEntry",
+  "dependencies": [
+    "player"
+  ],
+  "assets": [
+    "explore/city.json"
+  ]
+}

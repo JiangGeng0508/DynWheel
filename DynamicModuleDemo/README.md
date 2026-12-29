@@ -2,16 +2,16 @@
 
 一个 .NET 11 控制台宿主，两款可玩的模块示例。Windows 安装 **.NET 11 SDK** 后，双击 [play3d.cmd](play3d.cmd) 进入第三人称探索，或双击 [play.cmd](play.cmd) 进入回合制守城。两者共用动态加载、事件和资产管理代码。
 
-## 逐星行记 · 三境漫游
+## 逐星行记 · 四境漫游
 
-扮演背着行囊的小狐狸，在三个世界各找到三枚金色星芒。没有解锁顺序，可以随时往返。先按住 **W** 沿路走到第一枚星芒，按 **2** 前往沙漠，再按 **1** 回神社，确认位置和已收集的星芒都保留了。
+扮演背着行囊的小狐狸，在四个世界各找到三枚金色星芒。没有解锁顺序，可以随时往返。先按住 **W** 沿路走到第一枚星芒，按 **2** 前往沙漠，再按 **1** 回神社，确认位置和已收集的星芒都保留了。
 
 | [樱渡神社](docs/shrine.jpg) | [赤沙王陵](docs/dunes.jpg) | [夏日海滩](docs/aurora.jpg) |
 | --- | --- | --- |
 | ![樱林中的鸟居与石灯](docs/shrine.jpg) | ![沙丘间的方尖碑与金字塔](docs/dunes.jpg) | ![夏日海滩上的棕榈、救生塔和帆船](docs/aurora.jpg) |
 | **1** · 穿过鸟居，沿红桥过河 | **2** · 绕过方尖碑，探访绿洲 | **3** · 走过沙滩，到帆船旁涉水寻星 |
 
-Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署三个场景、一个玩家控制器和一个共用区域插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
+Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署四个场景、一个玩家控制器和一个共用区域插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
 
 ```powershell
 cd DynamicModuleDemo
@@ -31,10 +31,10 @@ dotnet run --project Host -- --play3d
 | --- | --- |
 | 移动、奔跑、跳跃 | WASD、按住 Shift、空格 |
 | 旋转和俯仰视角 | 拖动画面或用方向键 |
-| 切换场景 | 1 / 2 / 3 或点右上角场景名 |
+| 切换场景 | 1 / 2 / 3 / 4 或点右上角场景名 |
 | 拾取星芒 | 接近即拾取，右下角罗盘标出剩余目标的方向 |
 | 回到当前场景起点 | R，保留收集进度 |
-| 旅行手册 | H、Esc 或书本图标。打开时暂停，集齐九枚后可选择重新收集 |
+| 旅行手册 | H、Esc 或书本图标。打开时暂停，集齐十二枚后可选择重新收集 |
 | 触控 | 左侧摇杆推到边缘奔跑，滑动画面转向，右侧箭头跳跃 |
 | 退出 | 在手册中点“退出游戏”或在终端按 Ctrl+C。退出后进度清空 |
 
@@ -50,7 +50,23 @@ dotnet run --project Host -- --play3d
 
 出生点 Z 为 16，营地和海岸已加载。走到 Z 小于 -15 的深处只剩帆湾。距离区域 **7 米以内** 开始加载，离开 **超过 9 米** 才释放。中间的 2 米缓冲带能防止在边界反复读盘。试着走到浮标处，确认营地已卸载，修改 `camp.json` 第一把遮阳伞的 `scale`，再返回营地就能看到变化。区域文件暂时缺失或格式错误时，宿主保留现有内容并定时重试。
 
-[RegionStream](Host/Explore/RegionStream.cs) 按玩家位置选择区域。三个描述符分别实例化 [RegionModule](Modules/RegionModule/RegionEntry.cs)，每个区域都有独立的加载上下文、资产作用域和事件订阅。海岸线、主要地标、星芒和玩家常驻。跨区只同步有变化时的区域物件集合，保留未变化区域的 GPU 缓冲，直接释放离开区域的缓冲和碰撞体。当前示例按 Z 轴分带、同步读取小型本地 JSON，神社和王陵仍采用整图加载。
+[RegionStream](Host/Explore/RegionStream.cs) 按玩家位置选择区域。三个描述符分别实例化 [RegionModule](Modules/RegionModule/RegionEntry.cs)，每个区域都有独立的加载上下文、资产作用域和事件订阅。海岸线、主要地标、星芒和玩家常驻。跨区只同步有变化时的区域物件集合，保留未变化区域的 GPU 缓冲，直接释放离开区域的缓冲和碰撞体。海滩按 Z 轴分带，城市按 X/Z 二维网格选择街区，均同步读取小型本地 JSON；神社和王陵仍采用整图加载。
+
+### 晴川新城：25 个街区的动态加载展示
+
+按 **4** 进入[晴川新城](docs/city.jpg)。城市可行走范围 **240 × 240 米**，约为海滩面积的 27 倍，分为 **5 × 5 个 48 米见方的街区**。沿南北大道按住 **W + Shift**，经过[中央公园](docs/city-park.jpg)，再沿横向道路用 **A / D** 探索东西街区。每个场景仍有三枚星芒，四境共十二枚。
+
+![晴川新城与街区加载地图](docs/city.jpg)
+
+- 左下角面板可展开或收起。地图北方朝上，金色为所在街区、绿色为已加载街区、灰色为远景；白色箭头标出玩家位置和朝向。手机默认收起。
+- 出生点只加载 **3 / 25** 个街区。正常漫游时最多保留 9 个街区，面板实时显示加载、释放、详细物件、资产、事件订阅数及最近三条事件。
+- 加载距离按玩家到街区矩形的最短距离计算，同时考虑 X 与 Z。**26 米内**加载，离开 **超过 34 米**卸载，8 米缓冲防止边界抖动。
+- 常驻的平面地面、道路边线和简化楼体提供远景轮廓；窗户、商铺雨棚、绿地喷泉、树木、长椅、路灯、路牌、车辆及碰撞体随区域模块一起加载。离开后释放详细 GPU 缓冲及碰撞体。阴影跟随玩家覆盖附近街区。
+- 跨街区只更新区域版本，基础地图版本、玩家与收集进度保持不变。切换到其他场景时清空所有城市区域，返回时恢复玩家位置并重新计算附近街区。
+
+每个街区用一个 `city-行-列` 描述符实例化共用的 `RegionModule.dll`，拥有独立可回收 ALC。数据位于 [explore/regions](Host/modules/explore/regions)，例如南门大道是 [city-4-2.json](Host/modules/explore/regions/city-4-2.json)。可以先走远确认它卸载，修改建筑的 `height` 或车辆的 `yaw`，再走回来观察重新读取；若改建筑体积，请一并调整 `radius`、`halfDepth` 和城市插件中的远景轮廓。损坏 JSON 时界面会提示，修复后自动重试。
+
+这是本地同步加载示范，远景和基础地形常驻。面板中的资产数是活动资产记录数，并非内存占用或网络流量。涉及共享契约和宿主更新，请通过 `play3d.cmd` 启动新版。
 
 ### 模块如何协作
 
@@ -60,6 +76,7 @@ dotnet run --project Host -- --play3d
 | `shrine` | [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) | 樱林、河谷、桥和神社 |
 | `dunes` | [DunesEntry.cs](Modules/DunesSceneModule/DunesEntry.cs) | 沙丘、绿洲、营地和王陵 |
 | `aurora` | [AuroraEntry.cs](Modules/AuroraSceneModule/AuroraEntry.cs) | 夏日海滩、浅滩、救生塔和帆船 |
+| `city` | [CityEntry.cs](Modules/CitySceneModule/CityEntry.cs) | 晴川新城、25 街区、远景楼体与街区描述 |
 
 第三个场景已由极光星台热替换为夏日海滩。为兼容已启动的宿主和玩家进度，保留了 `aurora` 标识、原 DLL 文件名、入口名及三枚星芒的顺序。[海滩配置](Host/modules/explore/aurora.json) 控制名称、天空和沙地配色。修改浏览器模型或着色器后，将改过的 Web 文件复制到宿主输出目录的 `Web/`，再刷新页面即可，无需重启宿主。
 
@@ -82,7 +99,7 @@ Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Ho
 
 ### 3D 自动验收
 
-用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩区域预加载与卸载、六种有向切换、重新进入、全部九枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
+用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩分区及城市 25 街区的二维预加载与卸载、边界滞回、碰撞、长距离往返、跨场景状态保留、全部十二枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
 
 ## 烽火隘口 · 回合制守城
 

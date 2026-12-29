@@ -26,7 +26,7 @@ internal static class ExploreChecks
                 int count = 2 + game.Regions.Content.Count;
                 Check(game.Assets == count && game.Subscriptions == count, "常驻玩家、场景及区域引用计数异常");
                 Check(game.Regions.Warning is null, game.Regions.Warning ?? "区域加载失败");
-                if (id != "aurora") Check(count == 2, "跨场景遗留了海滩区域");
+                if (id is not ("aurora" or "city")) Check(count == 2, "跨场景遗留了区域");
             }
 
             Verify("shrine");
@@ -79,7 +79,7 @@ internal static class ExploreChecks
             void Reach(float x, float z)
             {
                 var state = game.Step(new());
-                for (int i = 0; i < 220; i++)
+                for (int i = 0; i < (game.World.Id == "city" ? 1700 : 220); i++)
                 {
                     float dx = x - state.X, dz = z - state.Z;
                     if (dx * dx + dz * dz < 0.04f) return;
@@ -153,6 +153,76 @@ internal static class ExploreChecks
             Collect(2);
             Check(game.Step(new()).Total == 9, "没有集齐九枚星芒");
             Console.WriteLine("三处场景的星芒全部可达，收集 9 / 9");
+
+            game.Switch("city");
+            Verify("city");
+            int cityRevision = game.Revision;
+            Check(game.World.Regions.Count == 25 && game.World.Limit == 120, "城市规模不符");
+            Check(game.Regions.Content.Count == 3, "城市出生点应只加载三个街区");
+            var initial = game.Regions.Content.Keys.ToHashSet();
+            void VerifyCity()
+            {
+                Verify("city");
+                Check(game.Revision == cityRevision, "城市跨街区时重载了场景");
+                Check(game.Regions.Content.Count is > 0 and <= 9, "城市加载范围未受限");
+                var player = game.Step(new());
+                foreach (var area in game.World.Regions)
+                {
+                    float distance = area.Distance(player.X, player.Z);
+                    bool loaded = game.Regions.Content.ContainsKey(area.Id);
+                    Check(loaded ? distance <= game.World.RegionRetain : distance > game.World.RegionPrefetch,
+                        $"二维加载范围错误 {area.Id}");
+                    if (!loaded) continue;
+                    foreach (var proxy in area.Preview ?? [])
+                        Check(game.Regions.Content[area.Id].Any(p => p.X == proxy.X && p.Z == proxy.Z &&
+                            p.Height == proxy.Height && p.Kind is "cityTower" or "cityHouse" or "cityShop"),
+                            "远景楼体与详细建筑不一致");
+                }
+                Check(game.World.RegionalProps.Count == game.Regions.Content.Values.Sum(p => p.Length),
+                    "城市碰撞体未同步");
+            }
+            Collect(0);
+            Reach(0, 83);
+            Reach(-8, 83);
+            var building = Walk(16, right: -1);
+            Check(building.X is > -8.8f and < -8, "城市建筑碰撞失效");
+            Reach(0, 83);
+            Reach(0, 96);
+            Reach(96, 96);
+            VerifyCity();
+            Check(!game.Regions.Content.Keys.ToHashSet().SetEquals(initial), "沿 X 轴移动未切换街区");
+            Reach(96, 0);
+            Collect(1);
+            VerifyCity();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Reach(96, -96);
+                Reach(-96, -96);
+                VerifyCity();
+                Check(!game.Regions.Content.ContainsKey("city-4-2"), "南门区域未卸载");
+                Collect(2);
+                Reach(-96, 96);
+                Reach(0, 96);
+                VerifyCity();
+            }
+            // 在预加载阈值附近来回，不应在同一条边界反复装卸。
+            Reach(0, 110);
+            int versionAtEdge = game.Regions.Version;
+            for (int i = 0; i < 4; i++) { Reach(1, 110); Reach(-1, 110); }
+            Check(game.Regions.Version == versionAtEdge, "城市边界缺少滞回缓冲");
+            Check(game.Regions.Loads > 25 && game.Regions.Unloads > 20, "城市往返未真正释放并重载");
+            Check(game.Step(new()).Total == 12, "四境十二枚星芒未集齐");
+            game.Regions.CheckRetired();
+            var citySaved = game.Step(new());
+            game.Switch("shrine");
+            Verify("shrine");
+            Check(game.World.RegionalProps.Count == 0, "离城后遗留碰撞体");
+            game.Switch("city");
+            var cityReturn = game.Step(new());
+            Check(cityReturn.X == citySaved.X && cityReturn.Z == citySaved.Z && cityReturn.Mask == 7,
+                "返回城市时玩家状态丢失");
+            Check(game.Step(new(Restart: true)).Total == 0, "四境进度重置失败");
+            Console.WriteLine("城市 25 街区、二维加载、碰撞、往返回收与四境 12 / 12 通过");
             game.Dispose();
             game.Dispose();
             Check(game.Assets == 0 && game.Subscriptions == 0, "未完全清理");

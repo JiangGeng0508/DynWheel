@@ -1,5 +1,6 @@
 import { Mesh, tau, clamp, add, mul, mix, rgb, random, ground } from './geometry.js';
 import { prop, star, traveler } from './models.js';
+import { cityGround } from './city.js';
 
 const { abs, cos, sin, hypot } = Math;
 function pathDistance(w, x, z) {
@@ -19,6 +20,7 @@ function pathDistance(w, x, z) {
 // is optional, so use the water and daylight data to distinguish this coast.
 const beach = (w) => w.id === 'aurora' && w.style.sky === 'day' && w.water !== null;
 function horizon(m, w, rng) {
+    if (w.id === 'city') return;
     if (beach(w)) {
         for (let j = 0; j < 16; j++) {
             const a = j * 2.4,
@@ -95,6 +97,7 @@ function horizon(m, w, rng) {
 }
 
 function terrain(m, w, rng) {
+    if (w.id === 'city') { cityGround(m, w); return; }
     const coast = beach(w);
     const e = w.extent,
         land = rgb(w.style.ground),
@@ -298,6 +301,7 @@ export function actors(w, p, t, phase, speed, bursts) {
         }
         return { mesh: new Float32Array(m.data), lights: new Float32Array(lights) };
     }
+    if (w.id === 'city') return { mesh: new Float32Array(m.data), lights: new Float32Array(lights) };
     const rng = random(w.style.seed);
     const night = w.style.sky === 'night',
         desert = w.style.sky === 'sunset';

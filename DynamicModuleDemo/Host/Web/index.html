@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <title>逐星行记 · 三境漫游</title>
+        <title>逐星行记 · 四境漫游</title>
         <link rel="icon" href="data:," />
         <link rel="stylesheet" href="style.css" />
         <script type="module" src="app.js"></script>
@@ -69,6 +69,9 @@
                             /></svg
                         ><span>海滩</span>
                     </button>
+                    <button data-scene="city" aria-label="晴川新城，快捷键 4">
+                        <kbd>4</kbd><svg viewBox="0 0 26 26"><path d="M2 23h22M4 23V10h7v13M11 23V3h10v20M7 13v2m0 3v2M15 7h2m-2 4h2m-2 4h2m-2 4h2" /></svg><span>新城</span>
+                    </button>
                 </nav>
                 <button class="round" id="audio" title="音效" aria-label="音效" aria-pressed="true">
                     <svg><use href="#sound" /></svg>
@@ -77,6 +80,17 @@
                     <svg><use href="#book" /></svg>
                 </button>
             </div>
+            <details id="stream" hidden>
+                <summary>街区动态加载 <b id="stream-count"></b></summary>
+                <div class="stream-body">
+                    <div id="block-map" aria-label="城市街区加载地图，北方朝上"><i id="map-player"></i></div>
+                    <div class="map-legend"><span>● 当前</span><span>■ 已加载</span><span>□ 远景</span></div>
+                    <div id="stream-position"></div>
+                    <div id="stream-counts"></div>
+                    <div id="stream-resources"></div>
+                    <div id="stream-events" aria-label="最近区域事件"></div>
+                </div>
+            </details>
             <aside id="keys">
                 <span><kbd>WASD</kbd> 移动</span>
                 <span
@@ -102,13 +116,13 @@
         </main>
         <dialog id="guide">
             <button class="round" id="close" aria-label="关闭">×</button>
-            <div class="eyebrow">三 境 漫 游</div>
+            <div class="eyebrow">四 境 漫 游</div>
             <h2>逐星行记</h2>
             <p>
-                穿过三处风景，靠近金色星芒即可拾取。右下角的罗盘会标出剩余星芒的方向。随时切换场景，回来时会接着上次的位置出发。
+                穿过四处风景，靠近金色星芒即可拾取。按 4 探索 240 米见方的城市，沿道路漫游，展开左下角地图观察街区加载与释放。随时切换场景，回来时会接着上次的位置出发。
             </p>
             <div class="progress">
-                <svg><use href="#spark" /></svg> 已收集 <strong id="total">0 / 9</strong>
+                <svg><use href="#spark" /></svg> 已收集 <strong id="total">0 / 12</strong>
             </div>
             <p id="loaded" hidden></p>
             <dl>
@@ -119,7 +133,7 @@
                 <dt>跳跃 / 返回起点</dt>
                 <dd>空格 / R</dd>
                 <dt>切换场景</dt>
-                <dd>1 / 2 / 3 或点击场景名</dd>
+                <dd>1 / 2 / 3 / 4 或点击场景名</dd>
                 <dt>手册 / 关闭</dt>
                 <dd>H / Esc</dd>
             </dl>
@@ -131,6 +145,6 @@
             </div>
             <button id="quit">退出游戏</button>
         </dialog>
-        <div id="status" role="status">正在载入三境…</div>
+        <div id="status" role="status">正在载入世界…</div>
     </body>
 </html>

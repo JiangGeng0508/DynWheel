@@ -7,7 +7,6 @@ namespace Host.Explore;
 // 只管理当前场景的局部内容。位置和星芒仍由常驻玩家维护。
 internal sealed class RegionStream(ModuleLoader loader, EventBus events)
 {
-    private const float Prefetch = 7, Retain = 9;
     private readonly Dictionary<string, ModuleHandle> _handles = [];
     private readonly Dictionary<string, Prop[]> _content = [];
     private readonly List<ModuleHandle> _retired = [];
@@ -16,8 +15,17 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
     public int Version { get; private set; }
     public IReadOnlyDictionary<string, Prop[]> Content => _content;
     public string? Warning { get; private set; }
+    public int Loads { get; private set; }
+    public int Unloads { get; private set; }
+    public Queue<string> Recent { get; } = new();
 
-    public void Update(World world, float z)
+    private void Record(string message)
+    {
+        Recent.Enqueue(message);
+        while (Recent.Count > 3) Recent.Dequeue();
+    }
+
+    public void Update(World world, float x, float z)
     {
         if (world.Regions.Count == 0) return;
         bool changed = false;
@@ -26,10 +34,12 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
         Warning = null;
         foreach (var area in world.Regions)
         {
-            if (_handles.ContainsKey(area.Id) || area.Distance(z) > Prefetch) continue;
+            if (_handles.ContainsKey(area.Id) || area.Distance(x, z) > world.RegionPrefetch) continue;
             try
             {
                 Load(area);
+                Loads++;
+                Record($"+ {area.Name}");
                 changed = true;
                 Console.WriteLine($"  + 加载区域 {area.Name} ({area.Id})");
             }
@@ -45,7 +55,7 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
         {
             foreach (var area in world.Regions)
             {
-                if (area.Distance(z) <= Retain || !_handles.ContainsKey(area.Id)) continue;
+                if (area.Distance(x, z) <= world.RegionRetain || !_handles.ContainsKey(area.Id)) continue;
                 Evict(area.Id);
                 changed = true;
             }
@@ -66,7 +76,7 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
         {
             var request = new RegionRequest(area.Id);
             events.Publish(request);
-            if (request.Props is not { } props || props.Any(p => area.Distance(p.Z) > 0))
+            if (request.Props is not { } props || props.Any(p => area.Distance(p.X, p.Z) > 0))
                 throw new InvalidDataException($"区域 {area.Id} 未应答或包含越界物件");
             _handles.Add(area.Id, handle);
             _content.Add(area.Id, props);
@@ -85,6 +95,8 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
         _content.Remove(id);
         handle.Dispose();
         _retired.Add(handle);
+        Unloads++;
+        Record($"− {id}");
         Console.WriteLine($"  - 卸载区域 {id}");
     }
 
@@ -94,6 +106,8 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
         world.RegionalProps.Clear();
         _retryAt = 0;
         Warning = null;
+        Loads = Unloads = 0;
+        Recent.Clear();
         Version++;
         CheckRetired();
     }

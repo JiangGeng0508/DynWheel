@@ -157,6 +157,55 @@ h1 {
     color: var(--gold);
     font-size: 13px;
 }
+#stream {
+    position: absolute;
+    left: var(--edge);
+    bottom: 86px;
+    width: 222px;
+    border: 1px solid #d7e5d43d;
+    border-radius: 14px;
+    background: #112b36e6;
+    box-shadow: 0 5px 20px #07182128;
+    pointer-events: auto;
+    color: #d5e4df;
+    font-size: 12px;
+    backdrop-filter: blur(10px);
+}
+#stream summary {
+    padding: 11px 13px;
+    cursor: pointer;
+    color: #fbefd2;
+    font-size: 13px;
+}
+#stream summary b { float: right; color: #a6e2c0; }
+.stream-body { padding: 0 13px 12px; max-height: 48vh; overflow: auto; }
+#block-map {
+    position: relative;
+    margin: 1px auto 8px;
+    width: 145px;
+    height: 145px;
+    background: #1d3a45;
+    border: 1px solid #b9d0c94a;
+}
+.map-block { position: absolute; width: 20%; height: 20%; border: 2px solid #15323e; background: #3e535e; }
+.map-block.active { background: #6ca88e; }
+.map-block.current { background: #d7b96f; }
+#map-player {
+    position: absolute;
+    z-index: 1;
+    width: 10px;
+    height: 13px;
+    clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+    background: white;
+    filter: drop-shadow(0 0 3px #142535);
+}
+.map-legend { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 7px; color: #b5c9bf; }
+.map-legend span:first-child { color: #e9cc80; }
+.map-legend span:nth-child(2) { color: #98d0b1; }
+#stream-position { color: #e1d5ae; font-variant-numeric: tabular-nums; }
+#stream-counts { margin-top: 4px; color: #a6e2c0; }
+#stream-resources { font-size: 10px; color: #b8cbc6; margin-top: 3px; }
+#stream-events { white-space: pre-line; border-top: 1px solid #aacfc527; padding-top: 6px; margin-top: 7px; font-size: 11px; line-height: 1.65; color: #a2bab7; }
 #score {
     color: var(--gold);
     font:
@@ -183,6 +232,7 @@ nav {
     gap: 3px;
 }
 nav button {
+    white-space: nowrap;
     height: 40px;
     border-radius: 22px;
     padding: 0 15px;
@@ -450,6 +500,10 @@ dd {
     }
 }
 @media (max-width: 650px) {
+    #stream { width: 190px; bottom: 152px; left: 18px; }
+    #location h1 { font-size: 25px; }
+    #location .rose { display: none; }
+    #stream .stream-body { max-height: 34vh; }
     .tools {
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -465,7 +519,7 @@ dd {
     nav button {
         font-size: 13px;
         height: 34px;
-        padding: 0 9px;
+        padding: 0 7px;
     }
     nav svg,
     #keys span:nth-child(2) {
@@ -488,7 +542,7 @@ dd {
         width: 165px;
     }
     nav button {
-        padding: 0 7px;
+        padding: 0 5px;
     }
     #location {
         left: 13px;

@@ -1,0 +1,11 @@
+{
+  "name": "晴川新城",
+  "sky": "day",
+  "seed": 8147,
+  "zenith": "#548eae",
+  "horizon": "#e6d9ba",
+  "fog": "#b7cbd0",
+  "ground": "#727e85",
+  "trail": "#6c7880",
+  "tuft": "#619c72"
+}

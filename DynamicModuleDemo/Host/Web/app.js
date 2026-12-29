@@ -115,6 +115,30 @@ function radar(p) {
 let regionVersion = -1,
     regionWarning = null,
     retryAfter = 0;
+let activeRegions = {};
+function streamingMap(next, stats) {
+    const city = world.id === 'city';
+    $('stream').hidden = !city;
+    if (!city) return;
+    const active = Object.keys(activeRegions);
+    $('stream-count').textContent = active.length + ' / ' + world.regions.length;
+    for (const area of world.regions) {
+        const node = document.getElementById('map-' + area.id);
+        const current = next.x >= area.minX && next.x <= area.maxX && next.z >= area.minZ && next.z <= area.maxZ;
+        node.classList.toggle('active', Object.hasOwn(activeRegions, area.id));
+        node.classList.toggle('current', current);
+        node.title = area.name + (Object.hasOwn(activeRegions, area.id) ? ' · 已加载' : ' · 仅远景');
+    }
+    const marker = $('map-player');
+    marker.style.left = (next.x + 120) / 240 * 100 + '%';
+    marker.style.top = (next.z + 120) / 240 * 100 + '%';
+    marker.style.transform = 'translate(-50%, -50%) rotate(' + next.yaw + 'rad)';
+    $('stream-position').textContent = 'X ' + next.x.toFixed(1) + '　Z ' + next.z.toFixed(1) + ' m · 北 ↑';
+    $('stream-counts').textContent = '加载 ' + stats.loads + '　释放 ' + stats.unloads;
+    $('stream-resources').textContent = Object.values(activeRegions).reduce((n, a) => n + a.length, 0) +
+        ' 个详细物件 · ' + stats.assets + ' 资产 / ' + stats.subscriptions + ' 订阅';
+    $('stream-events').textContent = stats.recent.join('\n');
+}
 function accept(data) {
     if (data.error) {
         notify('切换失败，已保留当前场景。' + data.error, 6000);
@@ -123,6 +147,19 @@ function accept(data) {
     const next = data.player;
     if (data.world) {
         world = data.world;
+        activeRegions = data.regions ?? {};
+        for (const node of document.querySelectorAll('.map-block')) node.remove();
+        if (world.id === 'city') {
+            $('stream').open = innerWidth > 780;
+            for (const area of world.regions) {
+                const node = document.createElement('div');
+                node.id = 'map-' + area.id;
+                node.className = 'map-block';
+                node.style.left = (area.minX + 120) / 240 * 100 + '%';
+                node.style.top = (area.minZ + 120) / 240 * 100 + '%';
+                $('block-map').append(node);
+            }
+        }
         revision = data.revision;
         graphics.load(world, next, data.regions ?? {});
         pose = { ...next };
@@ -135,12 +172,12 @@ function accept(data) {
         if (next.total > player.total) {
             effect(840, 1875, 0.53, 0.12);
             notify(
-                next.total === 9
-                    ? '九枚星芒已集齐！可在手册中重新收集'
+                next.total === 12
+                    ? '十二枚星芒已集齐！可在手册中重新收集'
                     : next.mask === 7
                       ? '此境已集齐 · 选一处新风景吧'
                       : '拾得星芒  +1',
-                next.total === 9 ? 6000 : 2100
+                next.total === 12 ? 6000 : 2100
             );
         } else if (!player.airborne && next.airborne) effect(122, 371, 0.24, 0.071);
         else if (player.airborne && !next.airborne) effect(143, 46, 0.19, 0.061, 'triangle');
@@ -153,6 +190,7 @@ function accept(data) {
         }
     }
     if (data.regions) {
+        activeRegions = data.regions;
         if (!data.world) graphics.updateRegions(world, data.regions, data.regionVersion !== regionVersion + 1);
         regionVersion = data.regionVersion;
         const active = world.regions.filter((area) => Object.hasOwn(data.regions, area.id));
@@ -165,7 +203,8 @@ function accept(data) {
             '　' +
             active.map((area) => area.name).join(' · ');
     }
-    const area = world.regions.find((area) => next.z >= area.minZ && next.z <= area.maxZ);
+    const area = world.regions.find((area) => next.z >= area.minZ && next.z <= area.maxZ &&
+        next.x >= area.minX && next.x <= area.maxX);
     $('region').hidden = !area;
     $('region').textContent = area?.name ?? '';
     if (data.regionWarning && data.regionWarning !== regionWarning) notify(data.regionWarning);
@@ -174,8 +213,9 @@ function accept(data) {
     player = next;
     $('mission').textContent = next.mask === 7 ? '本境已集齐' : '收集星芒';
     $('score').textContent = next.mask.toString(2).replaceAll('0', '').length + ' / 3';
-    $('total').textContent = next.total + ' / 9';
-    $('restart').hidden = next.total !== 9;
+    $('total').textContent = next.total + ' / 12';
+    $('restart').hidden = next.total !== 12;
+    streamingMap(next, data.streaming);
     radar(player);
 }
 

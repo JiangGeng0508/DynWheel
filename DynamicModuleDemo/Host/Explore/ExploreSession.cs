@@ -53,7 +53,7 @@ internal sealed class ExploreSession : IDisposable
     public void Switch(string id)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (id is not ("shrine" or "dunes" or "aurora")) throw new ArgumentException("未知场景");
+        if (id is not ("shrine" or "dunes" or "aurora" or "city")) throw new ArgumentException("未知场景");
         if (id == _scene?.ModuleId) return;
         var old = _scene;
         var next = Prepare(id);
@@ -71,7 +71,7 @@ internal sealed class ExploreSession : IDisposable
         var frame = new PlayerFrame(World, input);
         _events.Publish(frame);
         var player = frame.Result ?? throw new InvalidOperationException("没有玩家控制器应答");
-        Regions.Update(World, player.Z);
+        Regions.Update(World, player.X, player.Z);
         return player;
     }
 

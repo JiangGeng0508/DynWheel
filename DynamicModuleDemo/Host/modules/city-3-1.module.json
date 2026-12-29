@@ -1,0 +1,11 @@
+{
+  "id": "city-3-1",
+  "assemblyPath": "RegionModule.dll",
+  "entryType": "RegionModule.RegionEntry",
+  "dependencies": [
+    "city"
+  ],
+  "assets": [
+    "explore/regions/city-3-1.json"
+  ]
+}

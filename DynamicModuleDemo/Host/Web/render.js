@@ -7,7 +7,7 @@ uniform vec2 lens;
 vec4 project(vec3 p) {
     vec3 v = p-eye;
     float d = dot(v,forward);
-    return vec4(dot(v,right)/lens.x,dot(v,up)/lens.y,d*1.0009-.14006,d);
+    return vec4(dot(v,right)/lens.x,dot(v,up)/lens.y,d*1.00035-.140025,d);
 }`;
 
 const skyVertex = `
@@ -60,8 +60,11 @@ void main() {
 
 const lightProjection = `
 uniform vec3 light, lightRight, lightUp;
+uniform vec3 shadowOrigin;
+uniform float shadowSpan;
 vec3 shadowCoord(vec3 p) {
-    return vec3(dot(p,lightRight)/42.,dot(p,lightUp)/42.,-dot(p,light)/86.);
+    p-=shadowOrigin;
+    return vec3(dot(p,lightRight)/shadowSpan,dot(p,lightUp)/shadowSpan,-dot(p,light)/(shadowSpan*2.1));
 }`;
 const depthVertex =
     lightProjection +
@@ -94,6 +97,7 @@ in float emissive,distanceToEye,ndotl;
 uniform highp sampler2DShadow shadow;
 uniform vec3 mist, fill, key, foot, aim;
 uniform float cutaway;
+uniform float fogDensity;
 uniform float clock, period;
 out vec4 color;
 void main() {
@@ -103,7 +107,7 @@ void main() {
         if(fract(dot(floor(gl_FragCoord.xy),vec2(.25,.625)))>=edge) discard;
     }
     float lit=1.;
-    if(min(coord.x,coord.y)>0. && max(coord.x,coord.y)<1.) {
+    if(min(coord.x,coord.y)>0. && max(coord.x,coord.y)<1. && coord.z>0. && coord.z<1.) {
         lit=texture(shadow,vec3(coord.xy,coord.z-.00052));
     }
     vec3 c=vColor*(fill+key*(.18+max(0.,ndotl)*.82)*(.16+lit*.84));
@@ -125,7 +129,7 @@ void main() {
     c=mix(c,vColor,clamp(emissive,0.,1.));
     vec3 r=world-foot;
     c*=1.-.44*(1.-smoothstep(0.,.43,dot(r.xz,r.xz)))*(1.-smoothstep(.04,.29,abs(r.y)));
-    float fog=1.-exp(-pow(max(0.,distanceToEye-10.)*.017,1.57));
+    float fog=1.-exp(-pow(max(0.,distanceToEye-10.)*fogDensity,1.57));
     if(world.y>9.) fog*=.73;
     c=mix(c,mist,min(.94,fog));
     color=vec4(c,1.);
@@ -285,9 +289,20 @@ export function renderer(canvas) {
         mask = 0,
         speed = 0;
     const regions = new Map();
+    let distant;
     function drawStatic() {
         land.draw();
+        distant?.draw();
         for (const part of regions.values()) part.draw();
+    }
+    function refreshShadow() {
+        gl.enable(gl.DEPTH_TEST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+        gl.viewport(0, 0, size, size);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        depth(lighting);
+        drawStatic();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
     function updateRegions(w, content, reset = false) {
@@ -304,13 +319,12 @@ export function renderer(canvas) {
         }
         // 镜头遮挡和阴影必须与宿主当前生效的碰撞体同步。
         scene = { ...w, props: w.props.concat(...Object.values(content)) };
-        gl.enable(gl.DEPTH_TEST);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-        gl.viewport(0, 0, size, size);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
-        depth(lighting);
-        drawStatic();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const previews = w.regions.filter((r) => !Object.hasOwn(content, r.id)).flatMap((r) => r.preview ?? []);
+        if (previews.length) {
+            distant ??= batch(gl, [3, 3, 3, 1], gl.STATIC_DRAW);
+            distant.upload(regionMesh(w, previews));
+        } else if (distant) { distant.dispose(); distant = null; }
+        refreshShadow();
     }
 
     function load(w, p, content) {
@@ -322,6 +336,9 @@ export function renderer(canvas) {
         const light = unit([0.68, period === 1 ? 0.71 : 1.22, 0.41]);
         const lightRight = unit(cross([0, 1, 0], light));
         lighting = {
+            shadowOrigin: w.id === 'city' ? [p.x, 0, p.z] : [0, 0, 0],
+            shadowSpan: w.id === 'city' ? 68 : 42,
+            fogDensity: w.id === 'city' ? 0.008 : 0.017,
             light,
             lightRight,
             lightUp: cross(light, lightRight),
@@ -344,6 +361,10 @@ export function renderer(canvas) {
         updateRegions(w, content, true);
     }
     function draw(p, t, dt) {
+        if (scene.id === 'city' && Math.hypot(p.x - lighting.shadowOrigin[0], p.z - lighting.shadowOrigin[2]) > 14) {
+            lighting.shadowOrigin = [p.x, 0, p.z];
+            refreshShadow();
+        }
         const scale = Math.min(devicePixelRatio, 1.7, Math.sqrt(2220000 / (innerWidth * innerHeight)));
         const width = Math.floor(innerWidth * scale),
             height = Math.floor(innerHeight * scale);

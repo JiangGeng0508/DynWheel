@@ -1,0 +1,18 @@
+[
+  {"kind": "cityTile", "x": 96, "z": 48},
+  {"kind": "cityGarden", "x": 83, "z": 35},
+  {"kind": "cityTree", "x": 80, "z": 32, "scale": 0.95, "radius": 0.3, "height": 5},
+  {"kind": "cityTree", "x": 86, "z": 38, "scale": 0.95, "radius": 0.3, "height": 5},
+  {"kind": "cityTree", "x": 80, "z": 38, "scale": 0.95, "radius": 0.3, "height": 5},
+  {"kind": "cityBench", "x": 86, "z": 32, "radius": 1.3, "halfDepth": 0.4, "height": 1},
+  {"kind": "cityLamp", "x": 89.8, "z": 40, "radius": 0.16, "height": 5.6},
+  {"kind": "cityTower", "x": 109, "z": 35, "height": 8, "radius": 4, "halfDepth": 4},
+  {"kind": "cityLamp", "x": 102.2, "z": 40, "radius": 0.16, "height": 5.6},
+  {"kind": "cityTower", "x": 83, "z": 61, "height": 17, "radius": 4, "halfDepth": 4},
+  {"kind": "cityLamp", "x": 89.8, "z": 56, "radius": 0.16, "height": 5.6},
+  {"kind": "cityTower", "x": 109, "z": 61, "height": 26, "radius": 4, "halfDepth": 4},
+  {"kind": "cityLamp", "x": 102.2, "z": 56, "radius": 0.16, "height": 5.6},
+  {"kind": "cityCar", "x": 93.2, "z": 64, "yaw": 0, "radius": 0.85, "halfDepth": 1.9, "height": 1.7},
+  {"kind": "cityCar", "x": 112, "z": 50.8, "yaw": 1.5707963, "radius": 0.85, "halfDepth": 1.9, "height": 1.7},
+  {"kind": "citySign", "x": 102, "z": 53.8, "radius": 0.15, "height": 3.4}
+]

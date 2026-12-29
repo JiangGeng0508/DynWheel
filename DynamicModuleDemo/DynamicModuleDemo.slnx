@@ -8,6 +8,7 @@
     <Project Path="Modules/ShrineSceneModule/ShrineSceneModule.csproj" />
     <Project Path="Modules/DunesSceneModule/DunesSceneModule.csproj" />
     <Project Path="Modules/AuroraSceneModule/AuroraSceneModule.csproj" />
+    <Project Path="Modules/CitySceneModule/CitySceneModule.csproj" />
     <Project Path="Modules/RegionModule/RegionModule.csproj" />
   </Folder>
 </Solution>
