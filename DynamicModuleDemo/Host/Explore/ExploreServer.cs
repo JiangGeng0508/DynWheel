@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Host.Contracts;
@@ -13,56 +12,8 @@ internal static class ExploreServer
     public static async Task<int> Run(string moduleDir, bool openBrowser)
     {
         using var session = new ExploreSession(moduleDir);
-        using var listener = Listen(out string address);
-        using var quit = new CancellationTokenSource();
-        void Cancel(object? sender, ConsoleCancelEventArgs e)
-        {
-            e.Cancel = true;
-            quit.Cancel();
-        }
-        Console.CancelKeyPress += Cancel;
-        try
-        {
-            Console.WriteLine($"逐星行记  {address}  |  在帮助中退出，或在终端按 Ctrl+C");
-            if (openBrowser)
-            {
-                try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })?.Dispose(); }
-                catch (Exception ex) { Console.WriteLine($"请手动打开上方网址。{ex.Message}"); }
-            }
-
-            // 同时最多执行一条游戏指令，避免订阅、引用计数与切换交错。
-            while (!quit.IsCancellationRequested)
-            {
-                var context = await listener.GetContextAsync().WaitAsync(quit.Token);
-                using var response = context.Response;
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(quit.Token);
-                timeout.CancelAfter(TimeSpan.FromSeconds(5));
-                try
-                {
-                    if (await Serve(context, address, session, timeout.Token)) break;
-                }
-                catch (Exception ex) when (ex is IOException or HttpListenerException or OperationCanceledException)
-                {
-                    // 浏览器刷新或取消请求时，已完成的指令仍然有效。
-                    response.Abort();
-                }
-            }
-        }
-        catch (OperationCanceledException) when (quit.IsCancellationRequested) { }
-        finally { Console.CancelKeyPress -= Cancel; }
-        return 0;
-    }
-
-    private static HttpListener Listen(out string address)
-    {
-        for (int i = 0; ; i++)
-        {
-            address = $"http://127.0.0.1:{Random.Shared.Next(18000, 48000)}/";
-            var listener = new HttpListener();
-            listener.Prefixes.Add(address);
-            try { listener.Start(); return listener; }
-            catch (HttpListenerException) when (i < 8) { listener.Close(); }
-        }
+        return await LocalGameServer.Run("逐星行记", openBrowser,
+            (context, address, token) => Serve(context, address, session, token));
     }
 
     private static async Task<bool> Serve(HttpListenerContext context, string address,

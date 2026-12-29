@@ -2,6 +2,8 @@
   <Project Path="Host.Contracts/Host.Contracts.csproj" />
   <Project Path="Host/Host.csproj" />
   <Folder Name="/Modules/">
+    <Project Path="Modules/SkyPilotModule/SkyPilotModule.csproj" />
+    <Project Path="Modules/SkyIslandModule/SkyIslandModule.csproj" />
     <Project Path="Modules/EnemyModule/EnemyModule.csproj" />
     <Project Path="Modules/UiModule/UiModule.csproj" />
     <Project Path="Modules/PlayerControllerModule/PlayerControllerModule.csproj" />

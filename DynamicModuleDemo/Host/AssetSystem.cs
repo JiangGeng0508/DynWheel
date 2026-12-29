@@ -17,10 +17,13 @@ internal sealed class AssetSystem(string moduleDir) : IAssetSource
     public AssetHandle<T> Load<T>(string address)
     {
         if (!_assets.TryGetValue(address, out var entry))
-            entry = new Entry(File.ReadAllText(Path.Combine(moduleDir, address)));
+        {
+            string path = Path.Combine(moduleDir, address);
+            entry = new Entry(typeof(T) == typeof(byte[]) ? File.ReadAllBytes(path) : File.ReadAllText(path));
+        }
 
         if (entry.Asset is not T asset)
-            throw new InvalidOperationException($"资产 {address} 是文本，无法作为 {typeof(T)} 加载");
+            throw new InvalidOperationException($"资产 {address} 是 {entry.Asset.GetType()}，无法作为 {typeof(T)} 加载");
 
         if (entry.RefCount == 0) _assets.Add(address, entry);
         entry.RefCount++;

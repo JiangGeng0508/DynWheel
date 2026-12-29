@@ -1,0 +1,13 @@
+{
+  "id": "zenith",
+  "assemblyPath": "SkyIslandModule.dll",
+  "entryType": "SkyIslandModule.IslandEntry",
+  "dependencies": [
+    "skypilot"
+  ],
+  "assets": [
+    "sky/zenith.json",
+    "sky/zenith.png",
+    "sky/zenith.mp3"
+  ]
+}

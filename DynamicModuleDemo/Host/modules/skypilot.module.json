@@ -1,0 +1,14 @@
+{
+  "id": "skypilot",
+  "assemblyPath": "SkyPilotModule.dll",
+  "entryType": "SkyPilotModule.Pilot",
+  "dependencies": [],
+  "assets": [
+    "sky/atlas.png",
+    "sky/cover.png",
+    "sky/theme.mp3",
+    "sky/zh.json",
+    "sky/en.json",
+    "sky/ja.json"
+  ]
+}

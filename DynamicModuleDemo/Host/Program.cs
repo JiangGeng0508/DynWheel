@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Host.Contracts;
 using Host.Explore;
+using Host.Sky;
 using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host;
@@ -14,19 +15,25 @@ internal static class Program
         try
         {
             var moduleDir = Path.Combine(AppContext.BaseDirectory, "modules");
-            if (args is ["--play"] or ["--play3d"] or ["--play3d", "--no-browser"] or ["--check3d"])
+            if (args is ["--play"] or ["--play3d"] or ["--play3d", "--no-browser"] or ["--check3d"]
+                or ["--sky"] or ["--sky", "--no-browser"] or ["--check-sky"])
             {
                 // 交互模式从源码目录重读插件和资产。发布目录使用随附的 modules。
                 var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../.."));
-                if (File.Exists(Path.Combine(project, "Host.csproj")))
+                // Only the SDK's bin/<configuration>/<framework> layout is a source run.
+                // A published copy under obj may also have Host.csproj three parents up.
+                if (new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Name == "bin" &&
+                    File.Exists(Path.Combine(project, "Host.csproj")))
                     moduleDir = Path.Combine(project, "modules");
                 if (args[0] == "--play") return new PlaySession(moduleDir).Run();
                 if (args[0] == "--check3d") return ExploreChecks.Run(moduleDir);
+                if (args[0] == "--check-sky") return SkyChecks.Run(moduleDir);
+                if (args[0] == "--sky") return SkyServer.Run(moduleDir, args.Length == 1).GetAwaiter().GetResult();
                 return ExploreServer.Run(moduleDir, args.Length == 1).GetAwaiter().GetResult();
             }
             if (args.Length != 0)
             {
-                Console.Error.WriteLine("可用参数 --play、--play3d [--no-browser]、--check3d。省略参数执行原八步验收。");
+                Console.Error.WriteLine("可用参数 --play、--play3d [--no-browser]、--check3d、--sky [--no-browser]、--check-sky。省略参数执行原八步验收。");
                 return 1;
             }
 
