@@ -1,0 +1,362 @@
+import { renderer } from './render.js';
+import { clamp } from './geometry.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game'),
+    guide = $('guide'),
+    scenes = [...document.querySelectorAll('[data-scene]')];
+const dots = [...document.querySelectorAll('#radar svg')];
+const held = new Set();
+const controls = [
+    'KeyW',
+    'KeyS',
+    'KeyA',
+    'KeyD',
+    'Space',
+    'ShiftLeft',
+    'ShiftRight',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'KeyR',
+];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let graphics,
+    world,
+    player,
+    pose,
+    revision,
+    pendingScene,
+    busy = false,
+    ended = false,
+    lost = false;
+let drag,
+    stick,
+    forward = 0,
+    right = 0,
+    turn = 0,
+    tilt = 0,
+    jump = false,
+    home = false,
+    restart = false;
+let clock = 0,
+    last = 0,
+    elapsed = 0,
+    toastTimer,
+    audio,
+    sound = true,
+    travel = 0;
+
+function notify(text, duration = 2200) {
+    $('toast').textContent = text;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ($('toast').hidden = true), duration);
+}
+
+function stop(message) {
+    ended = true;
+    guide.close();
+    $('hud').hidden = true;
+    $('status').textContent = message;
+    $('status').hidden = false;
+}
+
+function unlockSound() {
+    if (!sound || !window.AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+}
+
+// Short procedural effects. No audio assets or network requests.
+function effect(start, end, duration, gain, type = 'sine') {
+    if (!sound || !audio) return;
+    const wave = audio.createOscillator(),
+        volume = audio.createGain(),
+        t = audio.currentTime;
+    wave.type = type;
+    wave.frequency.setValueAtTime(start, t);
+    wave.frequency.exponentialRampToValueAtTime(end, t + duration);
+    volume.gain.setValueAtTime(gain, t);
+    volume.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    wave.connect(volume).connect(audio.destination);
+    wave.start(t);
+    wave.stop(t + duration);
+}
+
+function clearInput() {
+    held.clear();
+    drag = stick = null;
+    forward = right = turn = tilt = 0;
+    jump = false;
+    $('pad').firstElementChild.style.transform = '';
+}
+function choose(id) {
+    clearInput();
+    pendingScene = id;
+}
+
+function radar(p) {
+    function place(node, dx, dz, distance) {
+        const a = p.yaw;
+        node.style.left = 50 + (dx * Math.cos(a) + dz * Math.sin(a)) * distance + '%';
+        node.style.top = 50 + (-dx * Math.sin(a) + dz * Math.cos(a)) * distance + '%';
+    }
+    place($('north'), 0, -1, 45);
+    world.stars.forEach(({ x, z }, i) => {
+        dots[i].style.display = p.mask & (1 << i) ? 'none' : 'block';
+        const dx = x - p.x,
+            dz = z - p.z;
+        place(dots[i], dx, dz, Math.min(2.06, 38 / Math.max(0.001, Math.hypot(dx, dz))));
+    });
+}
+
+function accept(data) {
+    if (data.error) {
+        notify('切换失败，已保留当前场景。' + data.error, 6000);
+        return;
+    }
+    const next = data.player;
+    if (data.world) {
+        world = data.world;
+        revision = data.revision;
+        graphics.load(world, next);
+        pose = { ...next };
+        $('name').textContent = world.style.name;
+        for (const b of scenes) b.setAttribute('aria-pressed', String(b.dataset.scene === world.id));
+        if (player) effect(410, 144, 0.49, 0.067, 'triangle');
+        $('toast').hidden = true;
+        elapsed = 0;
+    } else if (player) {
+        if (next.total > player.total) {
+            effect(840, 1875, 0.53, 0.12);
+            notify(
+                next.total === 9
+                    ? '九枚星芒已集齐！可在手册中重新收集'
+                    : next.mask === 7
+                      ? '此境已集齐 · 选一处新风景吧'
+                      : '拾得星芒  +1',
+                next.total === 9 ? 6000 : 2100
+            );
+        } else if (!player.airborne && next.airborne) effect(122, 371, 0.24, 0.071);
+        else if (player.airborne && !next.airborne) effect(143, 46, 0.19, 0.061, 'triangle');
+        if (!next.airborne && next.speed > 1) {
+            travel += Math.hypot(next.x - player.x, next.z - player.z);
+            if (travel > 1.53) {
+                travel = 0;
+                effect(132, 59, 0.094, 0.038, 'triangle');
+            }
+        }
+    }
+    player = next;
+    $('mission').textContent = next.mask === 7 ? '本境已集齐' : '收集星芒';
+    $('score').textContent = next.mask.toString(2).replaceAll('0', '').length + ' / 3';
+    $('total').textContent = next.total + ' / 9';
+    $('restart').hidden = next.total !== 9;
+    radar(player);
+}
+
+async function post(path, data) {
+    const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) throw Error('本地宿主返回 ' + response.status);
+    return response.json();
+}
+
+async function send() {
+    const seconds = Math.min(0.1, elapsed);
+    const down = (key) => Number(held.has(key));
+    const input = {
+        forward: clamp(forward + down('KeyW') - down('KeyS'), -1, 1),
+        right: clamp(right + down('KeyD') - down('KeyA'), -1, 1),
+        turn: turn + (down('ArrowRight') - down('ArrowLeft')) * seconds * 2.38,
+        tilt: tilt + (down('ArrowDown') - down('ArrowUp')) * seconds * 1.52,
+        sprint: held.has('ShiftLeft') || held.has('ShiftRight') || Math.hypot(right, forward) > 0.91,
+        jump,
+        home,
+        restart,
+        seconds,
+    };
+    if (
+        !pendingScene &&
+        !home &&
+        !restart &&
+        !jump &&
+        !input.turn &&
+        !input.tilt &&
+        !input.forward &&
+        !input.right &&
+        !player.airborne &&
+        !player.speed
+    ) {
+        elapsed = 0;
+        return;
+    }
+    const scene = pendingScene;
+    busy = true;
+    pendingScene = null;
+    elapsed = turn = tilt = 0;
+    jump = home = restart = false;
+    try {
+        const data = await post('/input', { revision, scene, input });
+        if (!ended && !lost) {
+            accept(data);
+            if (input.home || input.restart) pose = { ...player };
+        }
+    } catch (error) {
+        if (!ended) stop('无法与本地游戏继续通信，请检查宿主并刷新页面。' + error.message);
+        console.error(error);
+    } finally {
+        busy = false;
+    }
+}
+
+function frame(ms) {
+    if (ended) return;
+    requestAnimationFrame(frame);
+    const dt = clamp((ms - last) * 0.001, 0, 0.1);
+    last = ms;
+    if (lost || document.hidden || guide.open) return;
+    elapsed = Math.min(0.1, elapsed + dt);
+    if (!busy) send();
+    const alpha = 1 - Math.exp(-dt * 26);
+    for (const k of ['x', 'y', 'z', 'pitch']) pose[k] += (player[k] - pose[k]) * alpha;
+    for (const k of ['heading', 'yaw']) {
+        const diff = player[k] - pose[k];
+        pose[k] += Math.atan2(Math.sin(diff), Math.cos(diff)) * alpha;
+    }
+    pose.airborne = player.airborne;
+    pose.speed = player.speed;
+    pose.mask = player.mask;
+    clock += dt * (reduced ? 0.26 : 1);
+    graphics.draw(pose, clock, dt);
+}
+
+function showGuide() {
+    clearInput();
+    if (guide.open) guide.close();
+    else guide.showModal();
+}
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', clearInput);
+window.addEventListener('keydown', (e) => {
+    if (!player || ended || e.metaKey || e.ctrlKey || e.altKey) return;
+    unlockSound();
+    if (e.code === 'KeyH' && !e.repeat) {
+        showGuide();
+        return;
+    }
+    if (guide.open) return;
+    if (e.code === 'Escape') {
+        e.preventDefault();
+        showGuide();
+        return;
+    }
+    const index = Number(e.key) - 1;
+    if (!e.repeat && scenes[index]) choose(scenes[index].dataset.scene);
+    if (!controls.includes(e.code)) return;
+    e.preventDefault();
+    held.add(e.code);
+    if (e.repeat) return;
+    if (e.code === 'Space') jump = true;
+    if (e.code === 'KeyR') {
+        clearInput();
+        home = true;
+    }
+});
+window.addEventListener('keyup', (e) => held.delete(e.code));
+document.addEventListener('pointerdown', unlockSound);
+canvas.addEventListener('pointerdown', (e) => {
+    if (drag || guide.open) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== drag?.id) return;
+    turn += (e.clientX - drag.x) * 0.006;
+    tilt += (e.clientY - drag.y) * 0.004;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+});
+canvas.addEventListener('lostpointercapture', () => (drag = null));
+const pad = $('pad');
+function moveStick(e) {
+    if (e.pointerId !== stick) return;
+    const rect = pad.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2,
+        y = e.clientY - rect.top - rect.height / 2;
+    const r = Math.max(36, Math.hypot(x, y));
+    right = x / r;
+    forward = -y / r;
+    pad.firstElementChild.style.transform = 'translate(' + right * 31 + 'px,' + -forward * 31 + 'px)';
+}
+pad.addEventListener('pointerdown', (e) => {
+    stick = e.pointerId;
+    pad.setPointerCapture(e.pointerId);
+    moveStick(e);
+});
+pad.addEventListener('pointermove', moveStick);
+pad.addEventListener('lostpointercapture', () => {
+    stick = null;
+    right = forward = 0;
+    pad.firstElementChild.style.transform = '';
+});
+$('jump').onpointerdown = () => (jump = true);
+for (const b of scenes) b.onclick = () => choose(b.dataset.scene);
+$('help').onclick = $('resume').onclick = $('close').onclick = showGuide;
+$('audio').onclick = () => {
+    sound = !sound;
+    $('audio').setAttribute('aria-pressed', String(sound));
+    $('audio')
+        .querySelector('use')
+        .setAttribute('href', sound ? '#sound' : '#muted');
+    if (sound) {
+        unlockSound();
+        effect(370, 601, 0.19, 0.055);
+    }
+};
+$('home').onclick = () => {
+    home = true;
+    guide.close();
+};
+$('restart').onclick = () => {
+    restart = true;
+    guide.close();
+};
+$('quit').onclick = async () => {
+    try {
+        await post('/quit', {});
+        stop('旅途结束，已退出游戏。可关闭此页面。');
+    } catch {
+        stop('与宿主的连接已断开。');
+    }
+};
+
+canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    clearInput();
+    notify('图形上下文已丢失，正在恢复…', 10000);
+});
+canvas.addEventListener('webglcontextrestored', () => location.reload());
+async function init() {
+    try {
+        graphics = renderer(canvas);
+        const response = await fetch('/state');
+        if (!response.ok) throw Error('读取场景失败 ' + response.status);
+        accept(await response.json());
+        graphics.draw(pose, 0, 0);
+        $('status').hidden = true;
+        $('hud').hidden = false;
+        requestAnimationFrame(frame);
+    } catch (error) {
+        console.error(error);
+        stop('载入失败。' + error.message);
+    }
+}
+init();

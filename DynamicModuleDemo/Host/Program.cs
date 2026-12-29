@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Host.Contracts;
+using Host.Explore;
 using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host;
@@ -13,17 +14,19 @@ internal static class Program
         try
         {
             var moduleDir = Path.Combine(AppContext.BaseDirectory, "modules");
-            if (args is ["--play"])
+            if (args is ["--play"] or ["--play3d"] or ["--play3d", "--no-browser"] or ["--check3d"])
             {
-                // 开发时直接读源目录，保存资产后按 R 即可生效。发布目录使用随附的 modules。
+                // 交互模式从源码目录重读插件和资产。发布目录使用随附的 modules。
                 var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../.."));
                 if (File.Exists(Path.Combine(project, "Host.csproj")))
                     moduleDir = Path.Combine(project, "modules");
-                return new PlaySession(moduleDir).Run();
+                if (args[0] == "--play") return new PlaySession(moduleDir).Run();
+                if (args[0] == "--check3d") return ExploreChecks.Run(moduleDir);
+                return ExploreServer.Run(moduleDir, args.Length == 1).GetAwaiter().GetResult();
             }
             if (args.Length != 0)
             {
-                Console.Error.WriteLine("运行验收请省略参数，进入游戏请使用 dotnet run --project Host -- --play");
+                Console.Error.WriteLine("可用参数 --play、--play3d [--no-browser]、--check3d。省略参数执行原八步验收。");
                 return 1;
             }
 

@@ -1,0 +1,11 @@
+{
+  "name": "樱渡神社",
+  "sky": "day",
+  "seed": 71,
+  "zenith": "#398dd8",
+  "horizon": "#ffefc7",
+  "fog": "#94ccde",
+  "ground": "#90c957",
+  "trail": "#eac991",
+  "tuft": "#5caa42"
+}

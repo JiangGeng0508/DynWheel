@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../Host.Contracts/Host.Contracts.csproj" />
     <None Update="modules/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Web/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

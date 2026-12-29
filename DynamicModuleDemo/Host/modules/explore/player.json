@@ -1,0 +1,8 @@
+{
+  "walkSpeed": 4.8,
+  "runSpeed": 8.6,
+  "jumpSpeed": 7.8,
+  "gravity": 20,
+  "radius": 0.36,
+  "pickupDistance": 1.45
+}

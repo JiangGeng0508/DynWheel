@@ -4,5 +4,9 @@
   <Folder Name="/Modules/">
     <Project Path="Modules/EnemyModule/EnemyModule.csproj" />
     <Project Path="Modules/UiModule/UiModule.csproj" />
+    <Project Path="Modules/PlayerControllerModule/PlayerControllerModule.csproj" />
+    <Project Path="Modules/ShrineSceneModule/ShrineSceneModule.csproj" />
+    <Project Path="Modules/DunesSceneModule/DunesSceneModule.csproj" />
+    <Project Path="Modules/AuroraSceneModule/AuroraSceneModule.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,7 @@
+{
+  "id": "dunes",
+  "assemblyPath": "DunesSceneModule.dll",
+  "entryType": "DunesSceneModule.DunesEntry",
+  "dependencies": ["player"],
+  "assets": ["explore/dunes.json"]
+}

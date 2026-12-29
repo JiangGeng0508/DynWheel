@@ -1,0 +1,7 @@
+{
+  "id": "aurora",
+  "assemblyPath": "AuroraSceneModule.dll",
+  "entryType": "AuroraSceneModule.AuroraEntry",
+  "dependencies": ["player"],
+  "assets": ["explore/aurora.json"]
+}

@@ -1,15 +1,19 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+modules="EnemyModule UiModule PlayerControllerModule ShrineSceneModule DunesSceneModule AuroraSceneModule"
+config=${CONFIGURATION:-Debug}
 
 if [ "${1:-}" = "--modules-only" ]; then
     # 宿主正在运行时只构建插件，避免改写正在使用的宿主程序。
-    for module in EnemyModule UiModule; do
-        dotnet build "Modules/$module/$module.csproj" --configuration Debug
+    for module in $modules; do
+        dotnet build "Modules/$module/$module.csproj" --configuration "$config"
     done
 else
-    dotnet build DynamicModuleDemo.slnx --configuration Debug
+    dotnet build DynamicModuleDemo.slnx --configuration "$config"
 fi
-for module in EnemyModule UiModule; do
-    cp "Modules/$module/bin/Debug/net11.0/$module.dll" Host/modules/
+for module in $modules; do
+    source="Modules/$module/bin/$config/net11.0/$module.dll"
+    target="Host/modules/$module.dll"
+    cmp -s "$source" "$target" || cp "$source" "$target"
 done

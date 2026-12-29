@@ -1,0 +1,7 @@
+{
+  "id": "player",
+  "assemblyPath": "PlayerControllerModule.dll",
+  "entryType": "PlayerControllerModule.PlayerEntry",
+  "dependencies": [],
+  "assets": ["explore/player.json"]
+}

@@ -1,4 +1,74 @@
-# 烽火隘口 · DynamicModuleDemo
+# DynamicModuleDemo
+
+一个 .NET 11 控制台宿主，两款可玩的模块示例。Windows 安装 **.NET 11 SDK** 后，双击 [play3d.cmd](play3d.cmd) 进入第三人称探索，或双击 [play.cmd](play.cmd) 进入回合制守城。两者共用动态加载、事件和资产管理代码。
+
+## 逐星行记 · 三境漫游
+
+扮演背着行囊的小狐狸，在三个世界各找到三枚金色星芒。没有解锁顺序，可以随时往返。先按住 **W** 沿路走到第一枚星芒，按 **2** 前往沙漠，再按 **1** 回神社，确认位置和已收集的星芒都保留了。
+
+| [樱渡神社](docs/shrine.jpg) | [赤沙王陵](docs/dunes.jpg) | [极光星台](docs/aurora.jpg) |
+| --- | --- | --- |
+| ![樱林中的鸟居与石灯](docs/shrine.jpg) | ![沙丘间的方尖碑与金字塔](docs/dunes.jpg) | ![雪岭上的天文台与木屋](docs/aurora.jpg) |
+| **1** · 穿过鸟居，沿红桥过河 | **2** · 绕过方尖碑，探访绿洲 | **3** · 穿过松林，登上雪坡 |
+
+Windows 也可以从仓库根目录运行以下命令。脚本使用 Release 构建并部署四个 3D 插件。浏览器需要支持 WebGL 2，渲染和音效均使用本地代码，无需 Node.js、第三方包或联网取资源。
+
+```powershell
+cd DynamicModuleDemo
+.\play3d.cmd
+```
+
+使用 Git Bash 或其他 POSIX shell 时，在 `DynamicModuleDemo/` 下运行以下命令。首次使用先执行部署脚本，单独构建 Host 不会编译或部署插件。
+
+```sh
+./build-modules.sh
+dotnet run --project Host -- --play3d
+```
+
+宿主只监听 `127.0.0.1` 的随机端口。若没有自动打开页面，复制终端中的完整网址到本机浏览器。可用 `--play3d --no-browser` 仅启动宿主。一次启动对应一个单人世界，同一宿主的页面共享进度。刷新可继续，关闭标签页不会停止宿主。
+
+| 操作 | 按键或手势 |
+| --- | --- |
+| 移动、奔跑、跳跃 | WASD、按住 Shift、空格 |
+| 旋转和俯仰视角 | 拖动画面或用方向键 |
+| 切换场景 | 1 / 2 / 3 或点右上角场景名 |
+| 拾取星芒 | 接近即拾取，右下角罗盘标出剩余目标的方向 |
+| 回到当前场景起点 | R，保留收集进度 |
+| 旅行手册 | H、Esc 或书本图标。打开时暂停，集齐九枚后可选择重新收集 |
+| 触控 | 左侧摇杆推到边缘奔跑，滑动画面转向，右侧箭头跳跃 |
+| 退出 | 在手册中点“退出游戏”或在终端按 Ctrl+C。退出后进度清空 |
+
+### 模块如何协作
+
+| 模块 | 入口 | 作用 |
+| --- | --- | --- |
+| `player` | [PlayerEntry.cs](Modules/PlayerControllerModule/PlayerEntry.cs) | 常驻，处理移动、重力、跳跃、碰撞、视角和各世界的进度 |
+| `shrine` | [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) | 樱林、河谷、桥和神社 |
+| `dunes` | [DunesEntry.cs](Modules/DunesSceneModule/DunesEntry.cs) | 沙丘、绿洲、营地和王陵 |
+| `aurora` | [AuroraEntry.cs](Modules/AuroraSceneModule/AuroraEntry.cs) | 山脊、松林、村落和天文台 |
+
+[ExploreSession](Host/Explore/ExploreSession.cs) 持有玩家句柄。场景也在描述符里声明依赖 `player`。切换时先加载目标 DLL，以带 ID 的 `SceneRequest` 取得地图，成功后才释放旧场景。若目标 DLL 或资产加载失败，修好文件后可再次选择。每次成功切换都会在终端检查旧实例、程序集与加载上下文的弱引用，三项应均为 `False`。稳定时只有玩家和一个场景，**2 份资产、2 个订阅**，退出时两项归零。
+
+[ExploreServer](Host/Explore/ExploreServer.cs) 串行处理输入。[共享契约](Host.Contracts/Exploration.cs) 传递高度网格、地标、碰撞体和玩家状态。玩家只保留各场景的位置、朝向、跳跃状态和拾取记录。浏览器的 [WebGL 2 渲染器](Host/Web/render.js) 只在进入场景时接收完整地图，平时按输入获取玩家状态。地形与碰撞共用同一网格和三角形划分。
+
+### 不退出宿主，修改一处场景
+
+1. 按 **2** 离开神社，在终端确认 `[shrine]` 的三项弱引用均已失效。
+2. 打开 [shrine.json](Host/modules/explore/shrine.json)，把 `ground` 从 `#90c957` 改为 `#e2ad4b`，保存后按 **1**，观察草地颜色。切走后可改回原值。
+3. 也可以修改 [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) 中的地形或地标。在其他场景停留时，从 `DynamicModuleDemo/` 单独构建并复制该插件，按 **1** 返回。
+
+```powershell
+dotnet build Modules/ShrineSceneModule -c Release
+Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Host/modules/ -Force
+```
+
+[player.json](Host/modules/explore/player.json) 可调步速、奔跑速度和跳跃高度。玩家一直驻留，修改玩家文件、共享契约、模块描述符或宿主后请重启。切换场景时已收集的星芒按各自列表的顺序记忆。
+
+### 3D 自动验收
+
+用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、六种有向切换、重新进入、全部九枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
+
+## 烽火隘口 · 回合制守城
 
 你是城门最后一名守卫。看准敌人的下一招，用剑、盾和两瓶药水守住三波进攻。游戏是回合制，停下来改文件不会消耗回合。
 
@@ -48,8 +118,10 @@ dotnet run --project Host -- --play
 每波生命为 `hp + (波次 - 1) × hpPerWave`。`damage` 是循环伤害序列，0 表示不攻击。每波的起手向后移动一格，因此木桩第一波先休息，第二波先打 5 点。要恢复默认配置，可将文件替换为下方内容，再按 `N`。
 
 ```json
-{ "name": "哥布林", "hp": 120, "hpPerWave": 45, "damage": [14, 0, 36, 18] }
+{ "name": "哥布林", "hp": 120, "hpPerWave": 45, "damage": [14, 0, 3, 18] }
 ```
+
+想提高难度，可试试原来的重击配置 `[14, 0, 36, 18]`。
 
 ### 2. 战斗中换 HUD 文案
 

@@ -1,0 +1,11 @@
+{
+  "name": "极光星台",
+  "sky": "night",
+  "seed": 93,
+  "zenith": "#0a123b",
+  "horizon": "#70c6d5",
+  "fog": "#4776ae",
+  "ground": "#c2e3ff",
+  "trail": "#94bfdc",
+  "tuft": "#86b9ed"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "shrine",
+  "assemblyPath": "ShrineSceneModule.dll",
+  "entryType": "ShrineSceneModule.ShrineEntry",
+  "dependencies": ["player"],
+  "assets": ["explore/shrine.json"]
+}

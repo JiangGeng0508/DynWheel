@@ -1,0 +1,11 @@
+{
+  "name": "赤沙王陵",
+  "sky": "sunset",
+  "seed": 82,
+  "zenith": "#694486",
+  "horizon": "#ffde93",
+  "fog": "#f19669",
+  "ground": "#ffbd67",
+  "trail": "#ffc981",
+  "tuft": "#cc7944"
+}

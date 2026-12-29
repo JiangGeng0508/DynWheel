@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>逐星行记 · 三境漫游</title>
+        <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="style.css" />
+        <script type="module" src="app.js"></script>
+    </head>
+    <body>
+        <canvas id="game" aria-label="第三人称三维探索地图"></canvas>
+        <div id="veil"></div>
+        <svg width="0" height="0" class="symbols" aria-hidden="true">
+            <defs>
+                <symbol id="spark" viewBox="0 0 32 32">
+                    <path
+                        fill="currentColor"
+                        stroke="none"
+                        d="m16 0 3.8 12.2L32 16l-12.2 3.8L16 32l-3.8-12.2L0 16l12.2-3.8Z"
+                    />
+                </symbol>
+                <symbol id="sound" viewBox="0 0 24 24">
+                    <path d="M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6m2.5-9q6 6 0 12" />
+                </symbol>
+                <symbol id="muted" viewBox="0 0 24 24">
+                    <path d="M4 9h4l5-4v14l-5-4H4zM16.5 10l4 4m-4 0 4-4" />
+                </symbol>
+                <symbol id="book" viewBox="0 0 24 24">
+                    <path d="M12 7Q7 4 2 5.7v13Q7 17 12 20q5-3 10-1.3v-13Q17 4 12 7v13M5.5 10l3 .5m7 0 3-.5" />
+                </symbol>
+            </defs>
+        </svg>
+        <main id="hud" hidden>
+            <section id="location">
+                <svg class="rose" viewBox="-32 -32 64 64" aria-hidden="true">
+                    <circle r="23" />
+                    <circle r="19" stroke-dasharray="1 4.97" />
+                    <path d="M0-30 4-5 29 0 4 5 0 30-4 5-29 0-4-5Z" fill="#ffdc81" />
+                    <path d="m0-15 3 15-3 15-3-15Z" fill="#61472b" stroke="none" />
+                    <circle r="3.4" fill="#fffaec" />
+                </svg>
+                <div>
+                    <h1 id="name"></h1>
+                    <div id="goal"><span id="mission">收集星芒</span><b id="score">0 / 3</b></div>
+                </div>
+            </section>
+            <div class="tools">
+                <nav aria-label="切换场景">
+                    <button data-scene="shrine" aria-label="樱渡神社，快捷键 1">
+                        <kbd>1</kbd
+                        ><svg viewBox="0 0 26 26">
+                            <path d="M2 4q11 3 22 0M4 7h18M3 11h20M8 7 6 23M18 7l2 16M13 7v6M4 23h4m10 0h4" /></svg
+                        ><span>樱渡</span>
+                    </button>
+                    <button data-scene="dunes" aria-label="赤沙王陵，快捷键 2">
+                        <kbd>2</kbd
+                        ><svg viewBox="0 0 26 26">
+                            <path d="M2 21 13 5l11 16ZM13 5l3 16M9.5 11h7M19 14l3-3 3 6" />
+                            <circle cx="5" cy="6" r="2.2" /></svg
+                        ><span>赤沙</span>
+                    </button>
+                    <button data-scene="aurora" aria-label="极光星台，快捷键 3">
+                        <kbd>3</kbd
+                        ><svg viewBox="0 0 26 26">
+                            <path
+                                d="M3 22h20M5 22v-8h16v8M3 14h20M5 13a8 8 0 0 1 12-7M21 13l-1-3M14 12l-2-4 10-6 2 5zM11 22v-4h4v4M6 3H2m2-2v4"
+                            /></svg
+                        ><span>极光</span>
+                    </button>
+                </nav>
+                <button class="round" id="audio" title="音效" aria-label="音效" aria-pressed="true">
+                    <svg><use href="#sound" /></svg>
+                </button>
+                <button class="round" id="help" title="旅行手册 (H)" aria-label="旅行手册">
+                    <svg><use href="#book" /></svg>
+                </button>
+            </div>
+            <aside id="keys">
+                <span><kbd>WASD</kbd> 移动</span>
+                <span
+                    ><svg viewBox="0 0 20 25">
+                        <rect x="3" y="1" width="14" height="22" rx="7" />
+                        <path d="M10 6v4" />
+                    </svg>
+                    拖动视角</span
+                >
+                <span><kbd>Shift</kbd> 奔跑</span>
+                <span><kbd>空格</kbd> 跳跃</span>
+            </aside>
+            <div id="radar" aria-label="星芒方位">
+                <i id="north">N</i>
+                <div class="bearing"></div>
+                <svg><use href="#spark" /></svg><svg><use href="#spark" /></svg><svg><use href="#spark" /></svg>
+            </div>
+            <div id="pad"><div></div></div>
+            <button class="round" id="jump" aria-label="跳跃">
+                <svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7m-7-7v13M5 21h14" /></svg>
+            </button>
+            <div id="toast" role="status" hidden></div>
+        </main>
+        <dialog id="guide">
+            <button class="round" id="close" aria-label="关闭">×</button>
+            <div class="eyebrow">三 境 漫 游</div>
+            <h2>逐星行记</h2>
+            <p>
+                穿过三处风景，靠近金色星芒即可拾取。右下角的罗盘会标出剩余星芒的方向。随时切换场景，回来时会接着上次的位置出发。
+            </p>
+            <div class="progress">
+                <svg><use href="#spark" /></svg> 已收集 <strong id="total">0 / 9</strong>
+            </div>
+            <dl>
+                <dt>移动 / 奔跑</dt>
+                <dd>WASD / 按住 Shift</dd>
+                <dt>旋转 / 俯仰</dt>
+                <dd>鼠标拖动或方向键</dd>
+                <dt>跳跃 / 返回起点</dt>
+                <dd>空格 / R</dd>
+                <dt>切换场景</dt>
+                <dd>1 / 2 / 3 或点击场景名</dd>
+                <dt>手册 / 关闭</dt>
+                <dd>H / Esc</dd>
+            </dl>
+            <p class="touchTip">拖动左侧摇杆移动，推到边缘奔跑。滑动画面转向，点右侧箭头跳跃。</p>
+            <div class="actions">
+                <button id="resume">继续探索</button>
+                <button id="home">回到起点</button>
+                <button id="restart" hidden>重新收集</button>
+            </div>
+            <button id="quit">退出游戏</button>
+        </dialog>
+        <div id="status" role="status">正在载入三境…</div>
+    </body>
+</html>
