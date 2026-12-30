@@ -1,5 +1,25 @@
 namespace Host.Contracts.Sky;
 
+// Stage numbers 0–2 are also the original v1 checkpoint IDs.
+public static class Route
+{
+    public const int Meadow = 0, Harbor = 1, Zenith = 2, Docks = 3, Forge = 4, Reef = 5, Belfry = 6;
+    public static int? Direct(int stage) => stage switch
+    {
+        Meadow or Docks => Reef,
+        Reef => Harbor,
+        Harbor or Forge => Belfry,
+        Belfry => Zenith,
+        _ => null
+    };
+    public static int? Detour(int stage) => stage switch
+    {
+        Meadow => Docks,
+        Harbor => Forge,
+        _ => null
+    };
+}
+
 // All messages and snapshots stay in the shared assembly, including the save format.
 public sealed record Point(float X, float Y);
 public sealed record Island(int Number, Point Spawn, Point Gate, Point[] Nodes, Point[] Rocks,
@@ -37,6 +57,10 @@ public sealed class Voyage
     public int Score { get; set; }
     public int Ticks { get; set; }
     public int BestCombo { get; set; }
+    public bool TideShield { get; set; }
+    public bool StormDrive { get; set; }
+    public int? Destination => Route.Direct(Stage);
+    public int? SideTrip => Route.Detour(Stage);
     public int[] Perks { get; init; } = new int[6];
     public int Level => 1 + Perks.Sum();
     public int Next => Level * 3 + 4;
@@ -50,6 +74,11 @@ public sealed class Flight(Voyage trip)
     public float X, Y, Vx, Vy, Aim, Walk, DashX, DashY;
     public int Tick, IFrames, Dash, DashCd, NovaCd, ShotCd, Combo, ComboTime, Spawned, Serial;
     public bool Ready, Enraged;
+    public Skiff? Ship;
+    public int ShieldCd;
+    public int Rifts; // Bits 0 and 1 correspond to the two outer nodes on Zenith.
+    public List<Beam> Beams { get; } = [];
+    public List<Arc> Arcs { get; } = [];
     public int[] Charge = new int[3];
     public int[] Choices = [];
     public List<Foe> Foes { get; } = [];
@@ -58,9 +87,31 @@ public sealed class Flight(Voyage trip)
     public List<Storm> Storms { get; } = [];
 }
 
+public sealed class Skiff(Point start)
+{
+    public float X = start.X, Y = start.Y;
+    public int Hull = 4, Waypoint, Flash;
+    public bool Moving;
+}
+
+// Strike geometry lives in the snapshot so a replay also shows the warning and impact.
+public sealed class Beam(bool vertical, float position)
+{
+    public bool Vertical = vertical;
+    public float Position = position;
+    public int Delay = 72;
+}
+
+public sealed class Arc(float x, float y, float endX, float endY)
+{
+    public float X = x, Y = y, EndX = endX, EndY = endY;
+    public int Life = 15;
+}
+
 public sealed class Foe(int id, int kind, float x, float y, int hp, int delay)
 {
     public int Id = id, Kind = kind, Max = hp, Hp = hp, Delay = delay, Age, Flash, Pattern;
+    public bool Shielded;
     public float X = x, Y = y, Heading;
 }
 

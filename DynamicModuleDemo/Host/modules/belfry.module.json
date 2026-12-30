@@ -1,0 +1,13 @@
+{
+  "id": "belfry",
+  "assemblyPath": "SkyIslandModule.dll",
+  "entryType": "SkyIslandModule.IslandEntry",
+  "dependencies": [
+    "skypilot"
+  ],
+  "assets": [
+    "sky/belfry.json",
+    "sky/belfry.png",
+    "sky/harbor.mp3"
+  ]
+}

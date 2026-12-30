@@ -94,20 +94,26 @@ public sealed partial class Pilot : IGameModule
         if (a.IFrames > 0) a.IFrames--;
         if (a.NovaCd > 0) a.NovaCd--;
         if (a.DashCd > 0) a.DashCd--;
+        if (a.ShieldCd > 0 && --a.ShieldCd == 0) cues.Add(new("charged", a.X, a.Y));
+        a.Arcs.RemoveAll(arc => --arc.Life <= 0);
         if (v.Hp < v.MaxHp && v.Potions > 0 && input.Heal)
         {
             v.Hp = Math.Min(v.MaxHp, v.Hp + 50);
             v.Potions--;
             cues.Add(new("heal", a.X, a.Y));
         }
+        bool wasReady = a.Ready;
         Move(a, map, input, cues);
+        if (a.Ship is not null && !a.Ready) Escort(a, map, cues);
         Spawn(a, map, cues);
         Weapons(a, input, cues);
+        if (a.Dash > 0) a.Dash--;
         Monsters(a, cues);
         Projectiles(a, cues);
         ResolveKills(a, cues);
+        if (!wasReady && a.Ready) cues.Add(new("gate", map.Gate.X, map.Gate.Y));
         Collect(a, cues);
-        if (v.Hp <= 0)
+        if (v.Hp <= 0 || a.Ship is { Hull: <= 0 })
         {
             a.Phase = "lost";
             cues.Add(new("lost"));
@@ -148,6 +154,7 @@ public sealed partial class Pilot : IGameModule
             a.Dash = 11;
             a.IFrames = Math.Max(a.IFrames, 22);
             cues.Add(new("dash", a.X, a.Y));
+            if (a.Trip.StormDrive) Lightning(a, cues);
         }
         float speed = 4.35f + a.Trip.Perks[4] * .55f;
         a.Vx += (x * speed - a.Vx) * .39f;
@@ -157,7 +164,6 @@ public sealed partial class Pilot : IGameModule
         {
             a.X += a.DashX * 12;
             a.Y += a.DashY * 12;
-            a.Dash--;
         }
         else
         {
@@ -174,13 +180,14 @@ public sealed partial class Pilot : IGameModule
         }
         a.X = Math.Clamp(a.X, 85, 1195);
         a.Y = Math.Clamp(a.Y, 104, 625);
+        if (a.Dash > 0 && a.Rifts != 0) SealRifts(a, map, cues);
         a.Walk += Distance(lastX - a.X, lastY - a.Y);
     }
 
     private static void Objectives(Flight a, Island map, List<Cue> cues)
     {
         var v = a.Trip;
-        if (!a.Ready && v.Stage != 2)
+        if (!a.Ready && v.Stage is Route.Meadow or Route.Harbor)
         {
             for (int i = 0; i < map.Nodes.Length; i++)
             {
@@ -201,8 +208,14 @@ public sealed partial class Pilot : IGameModule
             }
         }
         if (!a.Ready || Range(a, map.Gate.X, map.Gate.Y) > 65) return;
+        if (v.Stage == Route.Docks)
+        {
+            v.TideShield = true;
+            v.Score += 500 * a.Ship!.Hull;
+        }
+        if (v.Stage == Route.Forge) v.StormDrive = true;
         v.Score += Math.Max(100, 1200 - a.Tick / 5) + v.Hp * 2;
-        a.Phase = v.Stage == 2 ? "won" : "market";
+        a.Phase = v.Stage == Route.Zenith ? "won" : "market";
         cues.Add(new(a.Phase, a.X, a.Y));
     }
 }

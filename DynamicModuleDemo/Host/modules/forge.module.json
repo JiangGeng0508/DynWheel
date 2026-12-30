@@ -1,0 +1,13 @@
+{
+  "id": "forge",
+  "assemblyPath": "SkyIslandModule.dll",
+  "entryType": "SkyIslandModule.IslandEntry",
+  "dependencies": [
+    "skypilot"
+  ],
+  "assets": [
+    "sky/forge.json",
+    "sky/forge.png",
+    "sky/zenith.mp3"
+  ]
+}

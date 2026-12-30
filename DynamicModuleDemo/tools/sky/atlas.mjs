@@ -1,6 +1,6 @@
 import {surface, colors} from './ink.mjs'
 const [ink,navy,slate,grey,ice,cream,gold,orange,red,wine,glow,mint,jade,deep,purple,pink]=colors
-const atlas=surface(256,192)
+const atlas=surface(256,352)
 export function sprite(n,paint){
     let s=surface(32,32)
     paint(s)

@@ -1,7 +1,7 @@
 import { Painter } from './paint.js'
 import { Sound } from './sound.js'
 import { Input } from './input.js'
-import { UI, el } from './ui.js'
+import { UI, el, medalCount } from './ui.js'
 
 const paint = new Painter(), audio = new Sound()
 const run = {paint, menu:'', tab:'guide', frames:[]}
@@ -119,10 +119,12 @@ function effects(cues,a) {
     paint.emit(cue,run.settings)
     if(cue.kind==='medal'){
       const awards=[]
-      for(let i=0;i<6;i++)if(cue.value&(1<<i))awards.push(ui.t['medal'+i])
+      for(let i=0;i<medalCount;i++)if(cue.value&(1<<i))awards.push(ui.t['medal'+i])
       ui.toast(ui.t.unlocked+'　'+awards.join(' / '))
     }
-    if(cue.kind==='rage')ui.toast(ui.t.rage)
+    if(['rage','exposed','eclipse','unbound'].includes(cue.kind))ui.toast(ui.t[cue.kind])
+    if(cue.kind==='seal' && a.rifts)ui.toast(ui.t.sealed)
+    if(cue.kind==='breach' && a.phase==='play')ui.toast(ui.t.breach+'　'+a.ship.hull+'/4')
   }
 }
 

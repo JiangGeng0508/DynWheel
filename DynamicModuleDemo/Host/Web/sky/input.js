@@ -107,7 +107,7 @@ export class Input {
       if (pressed(2)) this.taps.nova = true
       if (pressed(3)) this.taps.heal = true
     } else {
-      const list = [...document.querySelectorAll('#ui button:enabled')]
+      const list = [...document.querySelectorAll('#ui button:enabled,#ui summary')]
       const i = list.indexOf(document.activeElement)
       let d = pressed(12) || pressed(14) ? -1 : pressed(13) || pressed(15) ? 1 : 0
       if (d) list[(i + d + list.length) % list.length]?.focus()

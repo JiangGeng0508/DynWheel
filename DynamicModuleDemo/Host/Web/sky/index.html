@@ -11,16 +11,19 @@
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
   <div id="hud" hidden>
-    <section class="vitals">
-      <div class="portrait" id="pilot"></div>
-      <div class="meters">
-        <div class="line"><b id="lv"></b><small id="hp"></small></div>
-        <div class="bar"><i id="health"></i></div><div class="bar xp"><i id="xp"></i></div>
-      </div>
-    </section>
+    <div id="status">
+      <section class="vitals">
+        <div class="portrait" id="pilot"></div>
+        <div class="meters">
+          <div class="line"><b id="lv"></b><small id="hp"></small></div>
+          <div class="bar"><i id="health"></i></div><div class="bar xp"><i id="xp"></i></div>
+        </div>
+      </section>
+      <div id="score"></div>
+      <div id="gear"></div>
+    </div>
     <section id="target"></section>
     <section id="actions"></section>
-    <div id="score"></div>
     <div id="hint"></div>
     <div id="boss" hidden><b></b><div class="bar"><i></i></div></div>
     <div id="stick"><div></div></div>

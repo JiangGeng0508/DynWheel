@@ -1,5 +1,5 @@
 // Music streams from the current module. Short cues are scheduled on the audio clock.
-const themes = ['theme', 'meadow', 'harbor', 'zenith']
+const themes = ['theme', 'meadow', 'harbor', 'zenith', 'docks', 'forge', 'reef', 'belfry']
 export class Sound {
   ctx = null
   settings = {}
@@ -120,8 +120,16 @@ export class Sound {
       case 'hit': tone(1140, 480, .067, .056); break
       case 'crit': tone(1540, 415, .18, .076, 'triangle'); break
       case 'kill': tone(318, 69, .23, .17); tone(2800, 340, .24, .15, 'wind'); break
+      case 'guard': tone(1450, 195, .29, .13); tone(3500, 920, .23, .24, 'wind'); break
+      case 'seal': case 'unbound': case 'charged': tone(592, 1250, .21, .09); break
+      case 'arc': tone(6100, 280, .29, .47, 'wind'); tone(680, 42, .22, .11, 'sawtooth'); break
+      case 'bell': tone(196, 148, .85, .22);tone(402, 300, .72, .13);break
+      case 'beam': tone(3200, 98, .4, .47, 'wind'); tone(250, 28, .34, .21); break
+      case 'exposed': case 'breach': tone(312, 58, .54, .19, 'triangle'); tone(1500, 58, .48, .35, 'wind'); break
+      case 'raider': tone(1000, 260, .29, .068, 'triangle'); break
+      case 'lock': tone(378, 833, .36, .09, 'triangle');tone(378, 833, .36, .07, 'triangle', .4); break
       case 'alarm': tone(343, 590, .35, .076, 'triangle'); break
-      case 'storm': case 'rage': tone(145, 26, .5, .26); tone(650, 99, .54, .54, 'wind'); break
+      case 'eclipse': case 'storm': case 'rage': tone(145, 26, .5, .26); tone(650, 99, .54, .54, 'wind'); break
       case 'coin': tone(1090, 1350, .19, .068); break
       case 'heal': case 'buy': case 'upgrade': chord(523, 784, 1046); break
       case 'level': case 'node': chord(440, 554, 660, 880); break

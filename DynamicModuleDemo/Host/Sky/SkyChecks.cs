@@ -3,7 +3,7 @@ using Host.Contracts.Sky;
 
 namespace Host.Sky;
 
-internal static class SkyChecks
+internal static partial class SkyChecks
 {
     private static void Require(bool pass, string check)
     {
@@ -16,7 +16,7 @@ internal static class SkyChecks
         string save = Path.Combine(dir.FullName, "test.json");
         try
         {
-            using (var s = new SkySession(moduleDir, save))
+            using (var s = new SkySession(moduleDir, save, new Random(183)))
             {
                 Require(s.Assets == 6 && s.Subscriptions == 3 && s.Media("zenith.png") == null, "pilot scope");
                 var labels = new List<string[]>();
@@ -47,8 +47,7 @@ internal static class SkyChecks
                 Require(s.Book.Settings is { Language: "ja", Music: 37 }, "saved settings");
                 s.Apply(new("continue"));
                 s.Apply(new("answer", 1));
-                Fly(s, (276,306), (628,332), (663,209), (950,209), (946,530), (855,533),
-                    (657,528), (640,140));
+                Fly(s, MeadowPath);
                 Require(s.State!.Phase == "market", "first gate");
                 s.Apply(new("buy", 3));
                 s.Apply(new("buy", 2));
@@ -59,13 +58,15 @@ internal static class SkyChecks
                 s.Apply(new("continue"));
                 Require(s.State is { Phase: "market" } && s.State.Trip.Perks[5] > 0, "market checkpoint");
                 s.Apply(new("next"));
+                ClearCrossing(s, Route.Reef);
                 Require(s.Media("meadow.png") == null && s.Media("harbor.mp3") != null, "media swap");
                 s.Apply(new("answer"));
-                Fly(s, (378,178), (457,223), (525,440), (638,555), (680,324), (959,207), (1129,364));
+                Fly(s, HarborPath);
                 Require(s.State!.Phase == "market", "second gate");
                 s.Apply(new("buy", 2));
                 s.Apply(new("next"));
-                Require(s.Assets == 9 && s.Subscriptions == 5 && s.Unloaded == 2, "island lifetime");
+                ClearCrossing(s, Route.Belfry);
+                Require(s.Assets == 9 && s.Subscriptions == 5 && s.Unloaded == 4, "island lifetime");
                 s.Apply(new("answer"));
                 Fly(s, (640,365), (640,152));
                 Require(s.State!.Phase == "won" && s.State.Enraged && s.Book.Wins == 1
@@ -81,10 +82,67 @@ internal static class SkyChecks
                 s.Apply(new("new", 2));
                 Require(!s.SaveError && File.ReadAllText(save + ".bak") == "{", "bad save backup");
             }
+            CheckDetours(moduleDir, dir.FullName);
+            CheckSingleDetour(moduleDir, dir.FullName, Route.Docks, mode: 1, seed: 20261230);
+            CheckSingleDetour(moduleDir, dir.FullName, Route.Forge, mode: 2, seed: 72101);
             Console.WriteLine("ALL SKY CHECKS PASSED");
             return 0;
         }
         finally { dir.Delete(true); }
+    }
+
+    private static readonly (int, int)[] MeadowPath = [(276,306), (628,332), (663,209), (950,209),
+        (946,530), (855,533), (657,528), (640,140)];
+    private static readonly (int, int)[] HarborPath = [(378,178), (457,223), (525,440), (638,555),
+        (680,324), (959,207), (1129,364)];
+
+    private static void ClearCrossing(SkySession s, int stage)
+    {
+        Require(s.State?.Trip.Stage == stage, $"crossing {stage} missing");
+        s.Apply(new("answer"));
+        var a = s.State!;
+        int kind = stage == Route.Reef ? 7 : 8;
+        bool warned = false, attacked = false, secondPhase = false;
+        while (a.Tick < 4500 && !a.Ready)
+        {
+            Require(a.Phase != "lost", $"lost on crossing {stage}");
+            if (a.Phase == "perk") { Pick(s); continue; }
+            s.Apply(new("tick", Steps: 4, Input: new(Y: (370 - a.Y) / 45,
+                Nova: a.Foes.Any(f => Math.Abs(f.X-a.X)+Math.Abs(f.Y-a.Y)<205), Heal: a.Trip.Hp < 62)));
+            var boss = a.Foes.Find(f => f.Kind == kind);
+            if (boss is null) continue;
+            warned |= s.Cues.Any(c => c.Kind == "lock");
+            if (stage == Route.Reef)
+            {
+                attacked |= warned && boss.Age % 172 is >= 98 and < 134;
+                secondPhase |= a.Enraged && s.Cues.Any(c => c.Kind == "enemy" && c.X == boss.X && c.Y == boss.Y);
+            }
+            else if (s.Cues.Any(c => c.Kind == "bell"))
+            {
+                attacked |= warned;
+                secondPhase |= boss.Pattern == 2 && boss.Age % 220 >= 102;
+            }
+        }
+        Require(attacked && a.Ready && a.Foes.Count == 0, $"crossing {stage} warning, attack and clear");
+        // The unassisted main route leaves both guardians time for their full second pattern.
+        if (!a.Trip.TideShield && !a.Trip.StormDrive)
+            Require(secondPhase, $"crossing {stage} second phase");
+        Fly(s, (640,152));
+        Require(a.Phase == "market", $"crossing {stage} gate");
+        Console.WriteLine($"Guardian {stage} · {a.Tick} ticks");
+        // Refit at the two new stops before the next encounter.
+        s.Apply(new("buy", 0));
+        s.Apply(new("buy", 3));
+        s.Apply(new("buy", 2));
+        s.Apply(new("next"));
+    }
+
+    private static void Pick(SkySession s)
+    {
+        int[] choices = s.State!.Choices;
+        int index = Array.IndexOf(choices, 1);
+        if (index < 0) index = Array.IndexOf(choices, 0);
+        s.Apply(new("pick", Math.Max(0, index)));
     }
 
     // Only player commands, no state mutation. Wait for each beacon, then the exit.
@@ -101,9 +159,7 @@ internal static class SkyChecks
                 Require(a.Phase != "lost", $"defeated on {map.Number} at {a.X}, {a.Y}");
                 if (a.Phase == "perk")
                 {
-                    int index = Array.IndexOf(a.Choices, 1);
-                    if (index < 0) index = Array.IndexOf(a.Choices, 0);
-                    s.Apply(new("pick", Math.Max(0, index)));
+                    Pick(s);
                     continue;
                 }
                 float dx = x - a.X, dy = y - a.Y;

@@ -1,0 +1,13 @@
+{
+  "id": "docks",
+  "assemblyPath": "SkyIslandModule.dll",
+  "entryType": "SkyIslandModule.IslandEntry",
+  "dependencies": [
+    "skypilot"
+  ],
+  "assets": [
+    "sky/docks.json",
+    "sky/docks.png",
+    "sky/harbor.mp3"
+  ]
+}

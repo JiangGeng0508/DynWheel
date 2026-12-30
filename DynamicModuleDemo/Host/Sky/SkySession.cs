@@ -23,8 +23,9 @@ internal sealed record SkyCommand(string Action, int Index = 0, int Steps = 1, C
 
 internal sealed class SkySession : IDisposable
 {
-    private static readonly string[] Names = ["meadow", "harbor", "zenith"];
+    private static readonly string[] Names = ["meadow", "harbor", "zenith", "docks", "forge", "reef", "belfry"];
     private readonly string _path;
+    private readonly Random _seeds;
     private readonly AssetSystem _assets;
     private readonly EventBus _events = new();
     private readonly ModuleLoader _loader;
@@ -41,8 +42,9 @@ internal sealed class SkySession : IDisposable
     public int Unloaded { get; private set; }
     public List<Cue> Cues { get; } = [];
 
-    public SkySession(string moduleDir, string path)
+    public SkySession(string moduleDir, string path, Random? seeds = null)
     {
+        _seeds = seeds ?? Random.Shared;
         _path = path;
         Book = Read();
         _assets = new(moduleDir);
@@ -61,9 +63,9 @@ internal sealed class SkySession : IDisposable
             var book = JsonSerializer.Deserialize<Logbook>(File.ReadAllBytes(_path));
             if (book is { Version: 1 } && Valid(book.Settings) &&
                 (book.Checkpoint is null || book.Checkpoint is { Mode: >= 0 and <= 2,
-                    Stage: >= 0 and <= 2, Perks.Length: 6, Hp: > 0, Potions: >= 0 and <= 5 } v &&
+                    Stage: >= 0 and <= Route.Belfry, Perks.Length: 6, Hp: > 0, Potions: >= 0 and <= 5 } v &&
                     v.Perks.All(x => x is >= 0 and <= 999) && v.Perks[1] <= 4 && v.Perks[3] <= 2
-                    && v.Perks[4] <= 3 && v.Hp <= v.MaxHp && (!book.Market || v.Stage < 2)))
+                    && v.Perks[4] <= 3 && v.Hp <= v.MaxHp && ValidRoute(v, book.Market)))
                 return book;
             throw new InvalidDataException("存档版本或内容无效");
         }
@@ -74,6 +76,17 @@ internal sealed class SkySession : IDisposable
             return new();
         }
     }
+
+    private static bool ValidRoute(Voyage v, bool market) => v.Stage switch
+    {
+        Route.Meadow => !v.TideShield && !v.StormDrive,
+        Route.Docks => v.TideShield == market && !v.StormDrive,
+        Route.Reef or Route.Harbor => !v.StormDrive,
+        Route.Belfry => true,
+        Route.Forge => v.StormDrive == market,
+        Route.Zenith => !market,
+        _ => false
+    };
 
     private void Save()
     {
@@ -130,7 +143,11 @@ internal sealed class SkySession : IDisposable
             Release(previous);
             Revision++;
         }
-        State = new(trip) { X = Map!.Spawn.X, Y = Map.Spawn.Y, Phase = market ? "market" : "talk" };
+        State = new(trip)
+        {
+            X = Map!.Spawn.X, Y = Map.Spawn.Y, Phase = market ? "market" : "talk",
+            Ship = trip.Stage == Route.Docks && !market ? new Skiff(Map.Spawn) : null
+        };
         Checkpoint();
     }
 
@@ -153,7 +170,7 @@ internal sealed class SkySession : IDisposable
                 Save();
                 return;
             case "new" when command.Index is >= 0 and <= 2:
-                Enter(new Voyage { Mode = command.Index, Seed = Random.Shared.Next(1, int.MaxValue) });
+                Enter(new Voyage { Mode = command.Index, Seed = _seeds.Next(1, int.MaxValue) });
                 return;
             case "continue" when Book.Checkpoint != null:
                 Enter(Copy(Book.Checkpoint), Book.Market);
@@ -165,10 +182,19 @@ internal sealed class SkySession : IDisposable
                 _island = null;
                 Revision++;
                 return;
-            case "next" when a?.Phase == "market":
+            case "next" or "detour" when a?.Phase == "market":
+                int? destination = command.Action == "next" ? a.Trip.Destination : a.Trip.SideTrip;
+                if (destination is null) return;
                 var next = Copy(a.Trip);
-                next.Stage++;
+                next.Stage = destination.Value;
                 Enter(next);
+                return;
+            case "skip" when a is { Phase: "talk" or "lost", Trip.Stage: Route.Docks or Route.Forge }
+                && Book.Checkpoint is { Destination: int onward } checkpoint:
+                // Abandon all battle gains. The market purchases made before departure are safe.
+                var restored = Copy(checkpoint);
+                restored.Stage = onward;
+                Enter(restored);
                 return;
         }
         if (a is null) return;
@@ -192,10 +218,14 @@ internal sealed class SkySession : IDisposable
         if (v.BestCombo >= 6) Book.Medals |= 2;
         if (v.Perks[5] > 0) Book.Medals |= 4;
         if (a.Phase == "market") Book.Medals |= 8;
+        if (v.TideShield) Book.Medals |= 64;
+        if (v.StormDrive) Book.Medals |= 128;
+        if (a is { Phase: "market", Ship.Hull: 4 }) Book.Medals |= 256;
         if (a.Phase == "won")
         {
             Book.Medals |= 16;
             if (v.Mode == 1) Book.Medals |= 32;
+            if (v.TideShield && v.StormDrive) Book.Medals |= 512;
             Book.Wins++;
             Book.Checkpoint = null;
             Book.Market = false;

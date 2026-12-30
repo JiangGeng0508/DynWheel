@@ -1,14 +1,16 @@
 import {surface, rand, pal, mix} from './ink.mjs'
 
-const names=['meadow','harbor','zenith']
+const names=['meadow','harbor','zenith','reef','belfry']
 const W=640,H=360
 const sin=Math.sin,cos=Math.cos,pi=Math.PI
-for(let zone=0;zone<3;zone++){
+for(let zone=0;zone<5;zone++){
     const {dot,read,rect,ellipse,poly,line,save}=surface(W,H)
     const [sky,mist,dark,edge,light,floor,shade,shine,accent,bright]=pal([
         '56a8ca ffe5b8 193047 577281 e3d39a 6eae75 367665 aacd75 fdf3b5 f5a346',
         '974971 ffd08c 39253a 643444 f7bd58 b86643 7a3f3c dc8a50 ffb84f fdf1b3',
-        '191938 6c4390 141732 3c3a74 a589ce 39376a 242754 55508a 5fd6ed efbb65'
+        '191938 6c4390 141732 3c3a74 a589ce 39376a 242754 55508a 5fd6ed efbb65',
+        '28698d a6f6e4 112442 176078 99dbdc 318394 175771 54b6bc a9ffe8 f9aa99',
+        '493456 f19861 271e30 76503b ffc66d 735046 452d36 a67555 ffd68a ff9a58'
     ][zone])
     function star(x,y,s,c){rect(x-s,y,2*s+1,1,c);rect(x,y-s,1,2*s+1,c)}
     function ring(x,y,r,c,step=1){
@@ -78,6 +80,24 @@ for(let zone=0;zone<3;zone++){
         poly(metal,...points[0],...points[1],320,180)
     }
     ellipse(320,180,14,14,shade);ring(320,180,14,metal);star(320,180,10,accent)
+    if(zone===3){
+        for(let j=0;j<460;j++){
+            const x=rand(518)+57,y=rand(234)+58
+            for(let i=0;i<18;i++)dot(x+i,y+2*sin(i*.25),mix(floor,accent,.22))
+            if(j%10===0)ring(x,y,rand(5)+2,shine)
+        }
+    }
+    if(zone===4){
+        for(let x of [135,505])for(let y of [103,257]){
+            for(let r of [32,36,41])ring(x,y,r,shine)
+            for(let j=0;j<12;j++){
+                let a=j*pi/6
+                line(x+cos(a)*25,y+sin(a)*25,x+cos(a)*31,y+sin(a)*31,light)
+            }
+            line(x,y,x-12,y-16,metal);line(x,y,x+12,y-2,metal)
+            star(x,y,4,accent)
+        }
+    }
     // Diagonal shafts across the deck.
     for(let x=38;x<604;x++)for(let y=45;y<315;y++){
         let k=(x+y*.45)%220
@@ -93,7 +113,7 @@ for(let zone=0;zone<3;zone++){
         block(33+16*i,38-rand(3));block(33+16*i,312+rand(3))
     }
     function shrub(x,y,r){
-        let palette=pal(['113942 145650 237957 41945b 85be58 cce26a','50223c 832d3e a94537 d86533 f3933a ffc357','1c1640 312259 543580 803ea0 b554b8 ed91d8'][zone])
+        let palette=pal(['113942 145650 237957 41945b 85be58 cce26a','50223c 832d3e a94537 d86533 f3933a ffc357','1c1640 312259 543580 803ea0 b554b8 ed91d8','112d54 286579 338f94 62c6b3 f97e87 ffb08e','2b1e38 56314c 8b4354 ad6243 dc8849 ffca6d'][zone])
         for(let k=0;k<14;k++){
             let a=x+rand(2*r)-r,b=y+rand(r)-r/2,d=3+rand(8)
             ellipse(a,b,d,d,palette[0])

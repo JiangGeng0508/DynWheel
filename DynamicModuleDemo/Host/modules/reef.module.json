@@ -1,0 +1,13 @@
+{
+  "id": "reef",
+  "assemblyPath": "SkyIslandModule.dll",
+  "entryType": "SkyIslandModule.IslandEntry",
+  "dependencies": [
+    "skypilot"
+  ],
+  "assets": [
+    "sky/reef.json",
+    "sky/reef.png",
+    "sky/meadow.mp3"
+  ]
+}
