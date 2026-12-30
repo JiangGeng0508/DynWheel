@@ -1,30 +1,46 @@
+using DynWheel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Host.Contracts;
 using Host.Explore;
 using Host.Sky;
-using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host;
 
 internal static class Program
 {
+    private static readonly string PluginDirectory = Path.Combine(AppContext.BaseDirectory, "modules");
+
+    internal static GameEngine CreateEngine(string directory, Action<string, string>? log = null) =>
+        new(directory, new EngineOptions
+        {
+            AssemblyDirectory = PluginDirectory,
+            SharedAssemblies = [typeof(WaveStartEvent).Assembly],
+            Log = log
+        });
+
+    private static string ContentDirectory()
+    {
+        // 启动脚本使用独立构建目录，仍允许直接修改源码中的配置和关卡。
+        if (Environment.GetEnvironmentVariable("DYNWHEEL_DEMO_CONTENT") is { Length: > 0 } source)
+            return Path.GetFullPath(source);
+        var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../.."));
+        if (new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Name == "bin" &&
+            File.Exists(Path.Combine(project, "Host.csproj")))
+            return Path.Combine(project, "modules");
+        return PluginDirectory;
+    }
+
     public static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
         try
         {
-            var moduleDir = Path.Combine(AppContext.BaseDirectory, "modules");
+            var moduleDir = PluginDirectory;
             if (args is ["--play"] or ["--play3d"] or ["--play3d", "--no-browser"] or ["--check3d"]
                 or ["--sky"] or ["--sky", "--no-browser"] or ["--check-sky"])
             {
-                // 交互模式从源码目录重读插件和资产。发布目录使用随附的 modules。
-                var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../.."));
-                // Only the SDK's bin/<configuration>/<framework> layout is a source run.
-                // A published copy under obj may also have Host.csproj three parents up.
-                if (new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Name == "bin" &&
-                    File.Exists(Path.Combine(project, "Host.csproj")))
-                    moduleDir = Path.Combine(project, "modules");
+                if (args[0] is "--play" or "--play3d" or "--sky") moduleDir = ContentDirectory();
                 if (args[0] == "--play") return new PlaySession(moduleDir).Run();
                 if (args[0] == "--check3d") return ExploreChecks.Run(moduleDir);
                 if (args[0] == "--check-sky") return SkyChecks.Run(moduleDir);
@@ -37,15 +53,16 @@ internal static class Program
                 return 1;
             }
 
-            var assets = new AssetSystem(moduleDir);
-            assets.OnAssetUnloaded += address => Console.WriteLine($"  资产已释放 {address}");
-            var events = new EventBus();
             var senders = new List<string>();
-            var loader = new ModuleLoader(moduleDir, assets, events, (id, message) =>
+            using var engine = CreateEngine(moduleDir, (id, message) =>
             {
                 senders.Add(id);
                 Console.WriteLine($"  [{id}] {message}");
             });
+
+            var assets = engine.Assets;
+            assets.OnAssetUnloaded += address => Console.WriteLine($"  资产已释放 {address}");
+            var events = engine.Events;
 
             void CheckCounts(int expectedAssets, int expectedSubscriptions)
             {
@@ -65,14 +82,14 @@ internal static class Program
 
             // 让加载和回调的栈帧先退出，避免 JIT 延长临时强引用的生命周期。
             [MethodImpl(MethodImplOptions.NoInlining)]
-            (ModuleHandle, ModuleHandle) FirstRun()
+            (ModuleLease, ModuleLease) FirstRun()
             {
                 Console.WriteLine("1. 加载 enemy");
-                using var enemy = loader.Load("enemy");
+                using var enemy = engine.Load("enemy");
                 CheckCounts(1, 1);
 
                 Console.WriteLine("2. 加载 ui，复用依赖 enemy");
-                using var ui = loader.Load("ui");
+                using var ui = engine.Load("ui");
                 CheckCounts(3, 2);
 
                 Console.WriteLine("3. 发布 WaveStartEvent(3)");
@@ -89,9 +106,9 @@ internal static class Program
             }
 
             [MethodImpl(MethodImplOptions.NoInlining)]
-            ModuleHandle Reload()
+            ModuleLease Reload()
             {
-                using var enemy = loader.Load("enemy");
+                using var enemy = engine.Load("enemy");
                 CheckCounts(1, 1);
                 PublishAndCheck(new WaveStartEvent(4), "enemy");
                 enemy.Dispose();
@@ -105,7 +122,7 @@ internal static class Program
 
             Console.WriteLine("7. 重新加载 enemy，发布事件后再次卸载");
             CheckCollected(Reload());
-            GC.KeepAlive(loader);
+            GC.KeepAlive(engine);
 
             Console.WriteLine("8. 所有检查完成");
             Console.WriteLine("ALL CHECKS PASSED");
@@ -118,7 +135,7 @@ internal static class Program
         }
     }
 
-    internal static void CheckCollected(params ModuleHandle[] modules)
+    internal static void CheckCollected(params ModuleLease[] modules)
     {
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -126,9 +143,9 @@ internal static class Program
 
         foreach (var module in modules)
         {
-            bool instance = module.InstanceReference.IsAlive;
-            bool assembly = module.AssemblyReference.IsAlive;
-            bool alc = module.LoadContextReference.IsAlive;
+            bool instance = module.Lifetime.InstanceReference.IsAlive;
+            bool assembly = module.Lifetime.AssemblyReference.IsAlive;
+            bool alc = module.Lifetime.LoadContextReference.IsAlive;
             Console.WriteLine($"  [{module.ModuleId}] Instance.IsAlive = {instance}, Assembly.IsAlive = {assembly}, ALC.IsAlive = {alc}");
             if (instance || assembly || alc)
                 throw new InvalidOperationException($"模块 {module.ModuleId} 卸载后仍存活，请检查事件订阅、静态引用和加载上下文");

@@ -1,17 +1,17 @@
+using DynWheel;
 using System.Runtime.CompilerServices;
 using Host.Contracts;
-using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host;
 
 internal sealed class PlaySession(string moduleDir)
 {
-    private readonly AssetSystem _assets = new(moduleDir);
-    private readonly EventBus _events = new();
+    private int Assets => _engine?.Assets.ActiveAssetCount ?? 0;
+    private int Subscriptions => _engine?.Events.SubscriptionCount ?? 0;
     private readonly GameConsole _screen = new(moduleDir);
-    private ModuleLoader? _loader;
-    private ModuleHandle? _enemy;
-    private ModuleHandle? _ui;
+    private GameEngine? _engine;
+    private ModuleLease? _enemy;
+    private ModuleLease? _ui;
     private Battle _battle = new();
     private string? _banner;
     private string _message = "";
@@ -24,7 +24,7 @@ internal sealed class PlaySession(string moduleDir)
             while (true)
             {
                 _screen.Draw(_enemy is null ? null : _battle, _banner, _message,
-                    _assets.ActiveAssetCount, _events.SubscriptionCount);
+                    Assets, Subscriptions);
                 char key = _screen.ReadCommand();
                 switch (key)
                 {
@@ -67,7 +67,7 @@ internal sealed class PlaySession(string moduleDir)
         finally
         {
             Close();
-            Console.WriteLine($"已退出  |  活跃资产 {_assets.ActiveAssetCount}  事件订阅 {_events.SubscriptionCount}");
+            Console.WriteLine($"已退出  |  活跃资产 {Assets}  事件订阅 {Subscriptions}");
         }
     }
 
@@ -90,11 +90,11 @@ internal sealed class PlaySession(string moduleDir)
     {
         try
         {
-            if (_loader is null)
+            if (_engine is null)
             {
-                _loader = new ModuleLoader(moduleDir, _assets, _events, (_, _) => { });
-                _enemy = _loader.Load("enemy");
-                _ui = _loader.Load("ui");
+                _engine = Program.CreateEngine(moduleDir);
+                _enemy = _engine.Load("enemy");
+                _ui = _engine.Load("ui");
             }
             var setup = PublishWave();
             _battle.Start(setup.Enemy ?? throw new InvalidDataException("enemy 没有提供本波敌人"));
@@ -110,7 +110,7 @@ internal sealed class PlaySession(string moduleDir)
     private WaveSetup PublishWave()
     {
         var setup = new WaveSetup();
-        _events.Publish(new WaveStartEvent(_battle.Wave) { Setup = setup });
+        _engine!.Events.Publish(new WaveStartEvent(_battle.Wave) { Setup = setup });
         return setup;
     }
 
@@ -133,7 +133,7 @@ internal sealed class PlaySession(string moduleDir)
     {
         try
         {
-            _ui = _loader!.Load("ui");
+            _ui = _engine!.Load("ui");
             _banner = PublishWave().Banner;
             return null;
         }
@@ -163,9 +163,10 @@ internal sealed class PlaySession(string moduleDir)
                 Program.CheckCollected(_enemy);
                 _enemy = null;
             }
-            _loader = null;
+            if (Assets != 0 || Subscriptions != 0)
+                throw new InvalidOperationException("全部卸载后仍有资产或事件订阅");
+            _engine?.Dispose();
+            _engine = null;
         }
-        if (_assets.ActiveAssetCount != 0 || _events.SubscriptionCount != 0)
-            throw new InvalidOperationException("全部卸载后仍有资产或事件订阅");
     }
 }

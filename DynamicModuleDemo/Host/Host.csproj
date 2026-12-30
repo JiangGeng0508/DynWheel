@@ -8,7 +8,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Host.Contracts/Host.Contracts.csproj" />
+    <ProjectReference Include="../Modules/*/*.csproj" ReferenceOutputAssembly="false" OutputItemType="DynWheelModule" />
+    <None Remove="modules/*.dll" />
     <None Update="modules/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Web/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="../../build/DeployModules.targets" />
 </Project>

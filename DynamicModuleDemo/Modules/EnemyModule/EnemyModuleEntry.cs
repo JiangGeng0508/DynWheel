@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DynWheel;
 using Host.Contracts;
 
 namespace EnemyModule;

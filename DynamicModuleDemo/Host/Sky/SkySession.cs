@@ -1,6 +1,6 @@
+using DynWheel;
 using System.Text.Json;
 using Host.Contracts.Sky;
-using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host.Sky;
 
@@ -26,19 +26,17 @@ internal sealed class SkySession : IDisposable
     private static readonly string[] Names = ["meadow", "harbor", "zenith", "docks", "forge", "reef", "belfry"];
     private readonly string _path;
     private readonly Random _seeds;
-    private readonly AssetSystem _assets;
-    private readonly EventBus _events = new();
-    private readonly ModuleLoader _loader;
-    private readonly ModuleHandle _pilot;
-    private ModuleHandle? _island;
+    private readonly GameEngine _engine;
+    private readonly ModuleLease _pilot;
+    private ModuleLease? _island;
 
     public Logbook Book { get; }
     public bool SaveError { get; private set; }
     public Flight? State { get; private set; }
     public Island? Map { get; private set; }
     public int Revision { get; private set; }
-    public int Assets => _assets.ActiveAssetCount;
-    public int Subscriptions => _events.SubscriptionCount;
+    public int Assets => _engine.Assets.ActiveAssetCount;
+    public int Subscriptions => _engine.Events.SubscriptionCount;
     public int Unloaded { get; private set; }
     public List<Cue> Cues { get; } = [];
 
@@ -47,9 +45,8 @@ internal sealed class SkySession : IDisposable
         _seeds = seeds ?? Random.Shared;
         _path = path;
         Book = Read();
-        _assets = new(moduleDir);
-        _loader = new(moduleDir, _assets, _events, (id, msg) => Console.WriteLine($"[{id}] {msg}"));
-        _pilot = _loader.Load("skypilot");
+        _engine = Program.CreateEngine(moduleDir, (id, text) => Console.WriteLine($"[{id}] {text}"));
+        _pilot = _engine.Load("skypilot");
     }
 
     private static bool Valid(Options? settings) => settings is
@@ -112,11 +109,11 @@ internal sealed class SkySession : IDisposable
     public byte[]? Media(string name)
     {
         var q = new MediaRequest(name);
-        _events.Publish(q);
+        _engine.Events.Publish(q);
         return q.Bytes;
     }
 
-    private void Release(ModuleHandle? handle)
+    private void Release(ModuleLease? handle)
     {
         if (handle is null) return;
         handle.Dispose();
@@ -129,11 +126,11 @@ internal sealed class SkySession : IDisposable
         string name = Names[trip.Stage];
         if (name != _island?.ModuleId)
         {
-            var candidate = _loader.Load(name);
+            var candidate = _engine.Load(name);
             var q = new IslandRequest(name);
             try
             {
-                _events.Publish(q);
+                _engine.Events.Publish(q);
                 if (q.Result?.Number != trip.Stage) throw new InvalidDataException(name);
             }
             catch { candidate.Dispose(); throw; }
@@ -200,7 +197,7 @@ internal sealed class SkySession : IDisposable
         if (a is null) return;
         if (command.Action is "buy" or "pick" or "answer")
         {
-            _events.Publish(new PilotChoice(a, command.Action, command.Index, Cues));
+            _engine.Events.Publish(new PilotChoice(a, command.Action, command.Index, Cues));
             if (a.Phase == "market" && Cues.Count > 0) Checkpoint();
             return;
         }
@@ -209,7 +206,7 @@ internal sealed class SkySession : IDisposable
         var before = Book.Medals;
         for (int i = 0; i < Math.Clamp(command.Steps, 1, 8) && a.Phase == "play"; i++)
         {
-            _events.Publish(new PilotFrame(a, Map!, input, Cues));
+            _engine.Events.Publish(new PilotFrame(a, Map!, input, Cues));
             if (i == 0 && (input.Dash || input.Nova || input.Heal))
                 input = input with { Dash = false, Nova = false, Heal = false };
         }
@@ -246,6 +243,7 @@ internal sealed class SkySession : IDisposable
     {
         try { Release(_island); }
         finally { Release(_pilot); }
+        _engine.Dispose();
         Console.WriteLine($"Sky · assets {Assets} · subscriptions {Subscriptions}");
         if (Assets != 0 || Subscriptions != 0) throw new InvalidOperationException("Sky resources still active");
     }

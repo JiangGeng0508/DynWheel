@@ -1,0 +1,12 @@
+<Solution>
+  <Project Path="src/DynWheel/DynWheel.csproj" />
+  <Folder Name="/Samples/">
+    <Project Path="samples/Comet.Contracts/Comet.Contracts.csproj" />
+    <Project Path="samples/Comet.Module/Comet.Module.csproj" />
+    <Project Path="samples/Standalone/Standalone.csproj" />
+    <Project Path="samples/MonoGame/MonoGame.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/DynWheel.Checks/DynWheel.Checks.csproj" />
+  </Folder>
+</Solution>

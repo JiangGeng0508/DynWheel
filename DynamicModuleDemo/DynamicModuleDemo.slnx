@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../src/DynWheel/DynWheel.csproj" />
   <Project Path="Host.Contracts/Host.Contracts.csproj" />
   <Project Path="Host/Host.csproj" />
   <Folder Name="/Modules/">

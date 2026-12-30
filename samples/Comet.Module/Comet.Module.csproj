@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/DynWheel/DynWheel.csproj" />
+    <ProjectReference Include="../Comet.Contracts/Comet.Contracts.csproj" />
+  </ItemGroup>
+</Project>

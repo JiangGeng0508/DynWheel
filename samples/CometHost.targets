@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../CometGame.cs" Link="CometGame.cs" />
+    <ProjectReference Include="../../src/DynWheel/DynWheel.csproj" />
+    <ProjectReference Include="../Comet.Contracts/Comet.Contracts.csproj" />
+    <ProjectReference Include="../Comet.Module/Comet.Module.csproj" ReferenceOutputAssembly="false" OutputItemType="DynWheelModule" />
+    <None Include="../modules/**/*" Link="modules/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="../build/DeployModules.targets" />
+</Project>

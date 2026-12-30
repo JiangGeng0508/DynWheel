@@ -41,7 +41,8 @@ internal sealed class GameConsole(string moduleDir)
         if (battle is null)
         {
             Line(ConsoleColor.Yellow, "  战斗暂停    模块已卸载");
-            Console.WriteLine($"  模块目录  {moduleDir}");
+            Console.WriteLine($"  模块代码  {Path.Combine(AppContext.BaseDirectory, "modules")}");
+            Console.WriteLine($"  配置资源  {moduleDir}");
         }
         else
         {

@@ -1,5 +1,7 @@
 # DynamicModuleDemo
 
+三个示例现共用 [DynWheel 引擎](../README.md)。引擎负责模块和资源，`Host.Contracts` 只保留游戏数据与事件。启动脚本独立构建插件，从输出目录读取 DLL。之前留在源码目录的旧 DLL 会被忽略。
+
 一个 .NET 11 控制台宿主，三款可玩的模块示例。Windows 安装 **.NET 11 SDK** 后，双击 [sky.cmd](sky.cmd) 体验动作冒险，双击 [play3d.cmd](play3d.cmd) 进入第三人称探索，或双击 [play.cmd](play.cmd) 进入回合制守城。三者共用动态加载、事件和资产管理代码。
 
 ## 逐星航路 · Starwind
@@ -32,7 +34,7 @@ cd DynamicModuleDemo
 .\play3d.cmd
 ```
 
-使用 Git Bash 或其他 POSIX shell 时，在 `DynamicModuleDemo/` 下运行以下命令。首次使用先执行部署脚本，单独构建 Host 不会编译或部署插件。
+标准 `dotnet run` 的插件位于 `Host/bin/<配置名>/net11.0/modules/`。使用 Git Bash 或其他 POSIX shell 时，在 `DynamicModuleDemo/` 下运行以下命令。构建和发布 Host 会自动部署插件到输出目录。开发模式可直接修改 `Host/modules` 下的资源后重载。
 
 ```sh
 ./build-modules.sh
@@ -117,18 +119,18 @@ dotnet run --project Host -- --play3d
 
 1. 按 **2** 离开神社，在终端确认 `[shrine]` 的三项弱引用均已失效。
 2. 打开 [shrine.json](Host/modules/explore/shrine.json)，把 `ground` 从 `#90c957` 改为 `#e2ad4b`，保存后按 **1**，观察草地颜色。切走后可改回原值。
-3. 也可以修改 [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) 中的地形或地标。在其他场景停留时，从 `DynamicModuleDemo/` 单独构建并复制该插件，按 **1** 返回。
+3. 也可以修改 [ShrineEntry.cs](Modules/ShrineSceneModule/ShrineEntry.cs) 中的地形或地标。用 play3d.cmd 启动并在其他场景停留时，从 `DynamicModuleDemo/` 单独构建并复制该插件，按 **1** 返回。
 
 ```powershell
 dotnet build Modules/ShrineSceneModule -c Release
-Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Host/modules/ -Force
+Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Host/obj/ExploreBuild/bin/Host/release/modules/ -Force
 ```
 
 [player.json](Host/modules/explore/player.json) 可调步速、奔跑速度和跳跃高度。玩家一直驻留，修改玩家文件、共享契约、模块描述符或宿主后请重启。切换场景时已收集的星芒按各自列表的顺序记忆。
 
 ### 3D 自动验收
 
-用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩分区及城市 25 街区的二维预加载与卸载、边界滞回、碰撞、长距离往返、跨场景状态保留、全部十二枚星芒和十二座共鸣碑可达、三档传承、重置以及卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
+用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet Host/obj/ExploreBuild/bin/Host/release/Host.dll --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩分区及城市 25 街区的二维预加载与卸载、边界滞回、碰撞、长距离往返、跨场景状态保留、全部十二枚星芒和十二座共鸣碑可达、三档传承、重置以及卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
 
 ## 烽火隘口 · 回合制守城
 
@@ -160,7 +162,7 @@ dotnet run --project Host -- --play
 
 ## 修改示例
 
-以下路径均以 `DynamicModuleDemo/` 为根目录。在本地开发模式，游戏直接读取 [Host/modules](Host/modules) 下的文件。修改前可先备份，`E` 保存的值会一直保留。
+以下路径均以 `DynamicModuleDemo/` 为根目录。在本地开发模式，游戏直接读取 [Host/modules](Host/modules) 下的资源和描述符。修改前可先备份，`E` 保存的值会一直保留。
 
 ### 1. 用两剑打倒训练木桩
 
@@ -202,11 +204,11 @@ dotnet run --project Host -- --play
 ./build-modules.sh --modules-only
 ```
 
-使用 PowerShell 时也可以只编译并复制敌人模块。
+上面的脚本用于标准的 dotnet run 输出。使用 play.cmd 启动时，用 PowerShell 单独编译插件并复制到对应的独立目录。
 
 ```powershell
 dotnet build Modules/EnemyModule
-Copy-Item Modules/EnemyModule/bin/Debug/net11.0/EnemyModule.dll Host/modules/ -Force
+Copy-Item Modules/EnemyModule/bin/Debug/net11.0/EnemyModule.dll Host/obj/BattleBuild/bin/Host/debug/modules/ -Force
 ```
 
 构建成功后回到原游戏按 `R`，第二波也会先休息。恢复原来的 `offset` 表达式并重复卸载、构建、重载即可还原。若改动宿主或共享契约，需要退出游戏并重新构建整个解决方案。
@@ -221,6 +223,6 @@ cd DynamicModuleDemo
 dotnet run --project Host
 ```
 
-每个模块使用独立的可卸载 `AssemblyLoadContext`（ALC）。解析 `Host.Contracts` 和系统程序集时，`Load` 返回 `null`，让默认 ALC 提供共享程序集。若模块各自加载一份契约，名称相同的 `IGameModule` 和 `WaveStartEvent` 也会被视为不同的类型，导致入口转换失败或事件无法送达。
+每个模块使用独立的可卸载 `AssemblyLoadContext`（ALC）。引擎自动共享 `DynWheel`，宿主在 `Program.CreateEngine` 里注册 `Host.Contracts`。这样即使插件目录里也有一份契约 DLL，模块和宿主仍使用相同的 `IGameModule` 与 `WaveStartEvent` 类型。
 
 `ui` 通过描述符依赖 `enemy`。为满足活跃资产数 `1 → 3 → 1 → 0`，UI 除 `ui/hud.txt` 外还读取波次模板 `ui/wave-format.txt`。成功时最后一行为 `ALL CHECKS PASSED`，退出码为 0。

@@ -1,0 +1,7 @@
+{
+  "id": "comet",
+  "assemblyPath": "Comet.Module.dll",
+  "entryType": "Comet.Pilot",
+  "dependencies": [],
+  "assets": ["flight.json", "sky.png", "sprites.png"]
+}

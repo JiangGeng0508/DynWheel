@@ -1,43 +1,40 @@
+using DynWheel;
 using System.Runtime.CompilerServices;
 using Host.Contracts;
-using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host.Explore;
 
 internal sealed class ExploreSession : IDisposable
 {
-    private readonly AssetSystem _assets;
-    private readonly EventBus _events = new();
-    private readonly ModuleLoader _loader;
-    private readonly ModuleHandle _player;
-    private ModuleHandle? _scene;
+    private readonly GameEngine _engine;
+    private readonly ModuleLease _player;
+    private ModuleLease? _scene;
     private bool _disposed;
 
     public World World { get; private set; } = null!;
     public int Revision { get; private set; }
-    public int Assets => _assets.ActiveAssetCount;
-    public int Subscriptions => _events.SubscriptionCount;
+    public int Assets => _engine.Assets.ActiveAssetCount;
+    public int Subscriptions => _engine.Events.SubscriptionCount;
     public RegionStream Regions { get; }
 
     public ExploreSession(string moduleDir)
     {
-        _assets = new AssetSystem(moduleDir);
-        _loader = new ModuleLoader(moduleDir, _assets, _events, (id, text) => Console.WriteLine($"[{id}] {text}"));
-        Regions = new RegionStream(_loader, _events);
-        _player = _loader.Load("player");
+        _engine = Program.CreateEngine(moduleDir, (id, text) => Console.WriteLine($"[{id}] {text}"));
+        Regions = new RegionStream(_engine);
+        _player = _engine.Load("player");
         try { Switch("shrine"); }
         catch { Dispose(); throw; }
     }
 
     // 先准备候选场景。两个场景同时订阅时，只有指定 ID 会应答。
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private (ModuleHandle, World) Prepare(string id)
+    private (ModuleLease, World) Prepare(string id)
     {
-        var candidate = _loader.Load(id);
+        var candidate = _engine.Load(id);
         try
         {
             var request = new SceneRequest(id);
-            _events.Publish(request);
+            _engine.Events.Publish(request);
             if (request.Result is not { } world || world.Id != id || world.Stars.Count != 3 ||
                 world.Heights.Length != (2 * world.Extent + 1) * (2 * world.Extent + 1))
                 throw new InvalidDataException($"场景 {id} 未提供完整的世界数据");
@@ -69,13 +66,13 @@ internal sealed class ExploreSession : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var frame = new PlayerFrame(World, input);
-        _events.Publish(frame);
+        _engine.Events.Publish(frame);
         var player = frame.Result ?? throw new InvalidOperationException("没有玩家控制器应答");
         Regions.Update(World, player.X, player.Z);
         return player;
     }
 
-    private static void Release(ModuleHandle? module)
+    private static void Release(ModuleLease? module)
     {
         if (module is null) return;
         module.Dispose();
@@ -92,6 +89,7 @@ internal sealed class ExploreSession : IDisposable
             finally { Release(_scene); }
         }
         finally { Release(_player); }
+        _engine.Dispose();
         Console.WriteLine($"已退出  |  活跃资产 {Assets}  事件订阅 {Subscriptions}");
         if (Assets != 0 || Subscriptions != 0)
             throw new InvalidOperationException("3D 模块卸载后仍有资产或事件订阅");

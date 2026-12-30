@@ -1,15 +1,15 @@
+using DynWheel;
 using System.Runtime.CompilerServices;
 using Host.Contracts;
-using ModuleHandle = Host.Contracts.ModuleHandle;
 
 namespace Host.Explore;
 
 // 只管理当前场景的局部内容。位置和星芒仍由常驻玩家维护。
-internal sealed class RegionStream(ModuleLoader loader, EventBus events)
+internal sealed class RegionStream(GameEngine engine)
 {
-    private readonly Dictionary<string, ModuleHandle> _handles = [];
+    private readonly Dictionary<string, ModuleLease> _handles = [];
     private readonly Dictionary<string, Prop[]> _content = [];
-    private readonly List<ModuleHandle> _retired = [];
+    private readonly List<ModuleLease> _retired = [];
     private long _retryAt;
 
     public int Version { get; private set; }
@@ -71,11 +71,11 @@ internal sealed class RegionStream(ModuleLoader loader, EventBus events)
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void Load(Region area)
     {
-        var handle = loader.Load(area.Id);
+        var handle = engine.Load(area.Id);
         try
         {
             var request = new RegionRequest(area.Id);
-            events.Publish(request);
+            engine.Events.Publish(request);
             if (request.Props is not { } props || props.Any(p => area.Distance(p.X, p.Z) > 0))
                 throw new InvalidDataException($"区域 {area.Id} 未应答或包含越界物件");
             _handles.Add(area.Id, handle);

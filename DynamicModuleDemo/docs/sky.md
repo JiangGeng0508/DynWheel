@@ -4,7 +4,7 @@
 
 ## 第一次启航
 
-在 Windows 上双击 [sky.cmd](../sky.cmd)。需要 .NET 11 SDK 和现代浏览器。脚本在 `Host/obj/SkyBuild` 下独立构建并部署两个插件，避免改写正在运行的原版宿主。命令行加 `--no-browser` 可以只打印本机网址。使用 POSIX shell 时，先在项目目录运行以下命令。
+在 Windows 上双击 [sky.cmd](../sky.cmd)。需要 .NET 11 SDK 和现代浏览器。脚本在 `Host/obj/SkyBuild` 下独立构建并自动部署插件，避免改写正在运行的原版宿主。命令行加 `--no-browser` 可以只打印本机网址。使用 POSIX shell 时，先在项目目录运行以下命令。
 
 ```sh
 CONFIGURATION=Release ./build-modules.sh
@@ -101,4 +101,4 @@ node tools/sky/score.mjs
 dotnet Host/obj/SkyBuild/bin/Host/release/Host.dll --check-sky
 ```
 
-发布时先用 `CONFIGURATION=Release ./build-modules.sh` 部署所有插件到 `Host/modules`，再执行 `dotnet publish Host -c Release -o Host/obj/published`。发布目录可独立运行 `dotnet Host.dll --sky`。
+发布时执行 `dotnet publish Host -c Release -o Host/obj/published` 即可自动编译和部署插件。发布目录可独立运行 `dotnet Host.dll --sky`。

@@ -1,0 +1,10 @@
+<Project>
+  <!-- Build plugins as separate assemblies. Never link them into the host or copy private contracts. -->
+  <Target Name="DeployDynWheelModules" AfterTargets="ResolveProjectReferences"
+          BeforeTargets="GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems">
+    <ItemGroup>
+      <ContentWithTargetPath Include="@(DynWheelModule)" TargetPath="modules/%(Filename)%(Extension)"
+                             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>
