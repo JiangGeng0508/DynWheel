@@ -10,7 +10,7 @@ public sealed class PlayerEntry : IGameModule
     private sealed class Visit(Spot spawn)
     {
         public float X = spawn.X, Z = spawn.Z, Y, Vertical, Yaw, Pitch = 0.065f, Heading;
-        public int Mask;
+        public int Mask, SealMask;
     }
 
     // 仅保存每处的坐标和进度，绝不持有旧的 World 或场景对象。
@@ -41,7 +41,12 @@ public sealed class PlayerEntry : IGameModule
         if (input.Restart) _visits.Clear();
         if (!_visits.TryGetValue(world.Id, out var v) || input.Home)
         {
-            v = new Visit(world.Spawn) { Mask = v?.Mask ?? 0, Y = world.Ground(world.Spawn.X, world.Spawn.Z) };
+            v = new Visit(world.Spawn)
+            {
+                Mask = v?.Mask ?? 0,
+                SealMask = v?.SealMask ?? 0,
+                Y = world.Ground(world.Spawn.X, world.Spawn.Z)
+            };
             _visits[world.Id] = v;
         }
 
@@ -49,11 +54,16 @@ public sealed class PlayerEntry : IGameModule
         v.Pitch = Math.Clamp(v.Pitch + input.Tilt, -0.08f, 1.05f);
         float forward = Math.Clamp(input.Forward, -1, 1), right = Math.Clamp(input.Right, -1, 1);
         float length = Sqrt(forward * forward + right * right);
-        float speed = (input.Sprint ? _run : _walk) * Min(1, length);
+        int sealTotal = _visits.Values.Sum(visit => BitOperations.PopCount((uint)visit.SealMask));
+        int mastery = (sealTotal >= 4 ? 1 : 0) | (sealTotal >= 8 ? 2 : 0) | (sealTotal >= 12 ? 4 : 0);
+        float run = _run * ((mastery & 1) != 0 ? 1.1f : 1);
+        float jump = _jump * ((mastery & 2) != 0 ? 1.12f : 1);
+        float pickup = _pickup * ((mastery & 4) != 0 ? 1.22f : 1);
+        float speed = (input.Sprint ? run : _walk) * Min(1, length);
         if (length > 0) v.Heading = v.Yaw + Atan2(right, forward);
         float dt = Math.Clamp(input.Seconds, 0, 0.1f);
         float beforeX = v.X, beforeZ = v.Z;
-        if (input.Jump && v.Y <= world.Ground(v.X, v.Z) + 0.001f) v.Vertical = _jump;
+        if (input.Jump && v.Y <= world.Ground(v.X, v.Z) + 0.001f) v.Vertical = jump;
 
         // 即使帧率偏低也细分步长，避免冲刺时穿过细柱。
         int steps = Math.Max(1, (int)Ceiling(dt * 120));
@@ -77,12 +87,31 @@ public sealed class PlayerEntry : IGameModule
         {
             var star = world.Stars[i];
             float dx = v.X - star.X, dz = v.Z - star.Z;
-            if (dx * dx + dz * dz <= _pickup * _pickup) v.Mask |= 1 << i;
+            if (dx * dx + dz * dz <= pickup * pickup) v.Mask |= 1 << i;
+        }
+        if (input.Interact)
+        {
+            for (int i = 0; i < world.Seals.Count; i++)
+            {
+                var seal = world.Seals[i];
+                float dx = v.X - seal.Spot.X, dz = v.Z - seal.Spot.Z;
+                if ((v.SealMask & (1 << i)) == 0 && (v.Mask & seal.RequiresStars) == seal.RequiresStars &&
+                    dx * dx + dz * dz <= 2.25f * 2.25f)
+                    v.SealMask |= 1 << i;
+            }
         }
         float movedX = v.X - beforeX, movedZ = v.Z - beforeZ;
         float actual = dt > 0 ? Sqrt(movedX * movedX + movedZ * movedZ) / dt : 0;
         int total = _visits.Values.Sum(visit => BitOperations.PopCount((uint)visit.Mask));
-        frame.Result = new(v.X, v.Y, v.Z, v.Yaw, v.Pitch, v.Heading, actual, v.Vertical != 0, v.Mask, total);
+        sealTotal = _visits.Values.Sum(visit => BitOperations.PopCount((uint)visit.SealMask));
+        mastery = (sealTotal >= 4 ? 1 : 0) | (sealTotal >= 8 ? 2 : 0) | (sealTotal >= 12 ? 4 : 0);
+        frame.Result = new(v.X, v.Y, v.Z, v.Yaw, v.Pitch, v.Heading, actual, v.Vertical != 0,
+            v.Mask, total)
+        {
+            SealMask = v.SealMask,
+            SealTotal = sealTotal,
+            MasteryMask = mastery
+        };
     }
 
     private void Separate(Visit v, World world)

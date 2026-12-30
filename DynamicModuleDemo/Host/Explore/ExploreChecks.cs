@@ -23,6 +23,7 @@ internal static class ExploreChecks
             void Verify(string id)
             {
                 Check(game.World.Id == id, $"切换到 {id} 失败");
+                Check(game.World.Seals.Count == 3, $"场景 {id} 共鸣碑数量不符");
                 int count = 2 + game.Regions.Content.Count;
                 Check(game.Assets == count && game.Subscriptions == count, "常驻玩家、场景及区域引用计数异常");
                 Check(game.Regions.Warning is null, game.Regions.Warning ?? "区域加载失败");
@@ -212,6 +213,25 @@ internal static class ExploreChecks
             Check(game.Regions.Version == versionAtEdge, "城市边界缺少滞回缓冲");
             Check(game.Regions.Loads > 25 && game.Regions.Unloads > 20, "城市往返未真正释放并重载");
             Check(game.Step(new()).Total == 12, "四境十二枚星芒未集齐");
+
+            // 支线共鸣碑需要靠近后明确调查，调查进度跨场景保留并逐档解锁传承。
+            foreach (string id in new[] { "shrine", "dunes", "aurora", "city" })
+            {
+                game.Switch(id);
+                for (int i = 0; i < game.World.Seals.Count; i++)
+                {
+                    var seal = game.World.Seals[i];
+                    game.Step(new(Home: true));
+                    Reach(seal.Spot.X, seal.Spot.Z);
+                    var before = game.Step(new());
+                    Check((before.SealMask & 1 << i) == 0, $"{id} 共鸣碑重复完成");
+                    var after = game.Step(new(Interact: true));
+                    Check((after.SealMask & 1 << i) != 0, $"{id} 共鸣碑无法调查");
+                }
+            }
+            var mastery = game.Step(new());
+            Check(mastery.SealTotal == 12 && mastery.MasteryMask == 7, "共鸣碑传承未完整解锁");
+            Console.WriteLine("四境十二座共鸣碑、调查交互与三档传承通过");
             game.Regions.CheckRetired();
             var citySaved = game.Step(new());
             game.Switch("shrine");
@@ -219,9 +239,11 @@ internal static class ExploreChecks
             Check(game.World.RegionalProps.Count == 0, "离城后遗留碰撞体");
             game.Switch("city");
             var cityReturn = game.Step(new());
-            Check(cityReturn.X == citySaved.X && cityReturn.Z == citySaved.Z && cityReturn.Mask == 7,
+            Check(cityReturn.X == citySaved.X && cityReturn.Z == citySaved.Z && cityReturn.Mask == 7 &&
+                cityReturn.SealMask == 7 && cityReturn.SealTotal == 12,
                 "返回城市时玩家状态丢失");
-            Check(game.Step(new(Restart: true)).Total == 0, "四境进度重置失败");
+            var reset = game.Step(new(Restart: true));
+            Check(reset.Total == 0 && reset.SealTotal == 0 && reset.MasteryMask == 0, "四境进度重置失败");
             Console.WriteLine("城市 25 街区、二维加载、碰撞、往返回收与四境 12 / 12 通过");
             game.Dispose();
             game.Dispose();

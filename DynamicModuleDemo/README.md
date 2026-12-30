@@ -45,6 +45,7 @@ dotnet run --project Host -- --play3d
 | 旋转和俯仰视角 | 拖动画面或用方向键 |
 | 切换场景 | 1 / 2 / 3 / 4 或点右上角场景名 |
 | 拾取星芒 | 接近即拾取，右下角罗盘标出剩余目标的方向 |
+| 调查共鸣碑 | 接近青色碑座后按 E，部分碑需要先收集本境星芒 |
 | 回到当前场景起点 | R，保留收集进度 |
 | 旅行手册 | H、Esc 或书本图标。打开时暂停，集齐十二枚后可选择重新收集 |
 | 触控 | 左侧摇杆推到边缘奔跑，滑动画面转向，右侧箭头跳跃 |
@@ -76,6 +77,20 @@ dotnet run --project Host -- --play3d
 - 常驻的平面地面、道路边线和简化楼体提供远景轮廓；窗户、商铺雨棚、绿地喷泉、树木、长椅、路灯、路牌、车辆及碰撞体随区域模块一起加载。离开后释放详细 GPU 缓冲及碰撞体。阴影跟随玩家覆盖附近街区。
 - 跨街区只更新区域版本，基础地图版本、玩家与收集进度保持不变。切换到其他场景时清空所有城市区域，返回时恢复玩家位置并重新计算附近街区。
 
+### 共鸣碑与传承成长
+
+四境各有三座青色共鸣碑，合计十二座。星芒是主线目标，共鸣碑是需要绕路观察和主动按 **E** 调查的支线目标。三座碑的要求依次为无需星芒、已有一枚本境星芒、已有三枚本境星芒，因此可以选择先走主线，或先记住碑的位置再回来完成。
+
+调查总数会跨场景保留，并在 4 / 8 / 12 座时解锁传承。
+
+| 调查数量 | 传承 | 效果 |
+| --- | --- | --- |
+| 4 | 风行 | 奔跑速度提高 10% |
+| 8 | 轻跃 | 跳跃速度提高 12% |
+| 12 | 引星 | 星芒拾取范围提高 22% |
+
+传承会改变之后的路线成本。先完成碑可以更快横穿城市，先完成星芒可以打开后两座碑，集齐后还可以回到已完成场景用更快的移动重新规划路线。详细的循环、数值和后续扩展见 [玩法深度设计](docs/gameplay-depth.md)。
+
 每个街区用一个 `city-行-列` 描述符实例化共用的 `RegionModule.dll`，拥有独立可回收 ALC。数据位于 [explore/regions](Host/modules/explore/regions)，例如南门大道是 [city-4-2.json](Host/modules/explore/regions/city-4-2.json)。可以先走远确认它卸载，修改建筑的 `height` 或车辆的 `yaw`，再走回来观察重新读取；若改建筑体积，请一并调整 `radius`、`halfDepth` 和城市插件中的远景轮廓。损坏 JSON 时界面会提示，修复后自动重试。
 
 这是本地同步加载示范，远景和基础地形常驻。面板中的资产数是活动资产记录数，并非内存占用或网络流量。涉及共享契约和宿主更新，请通过 `play3d.cmd` 启动新版。
@@ -94,7 +109,7 @@ dotnet run --project Host -- --play3d
 
 [ExploreSession](Host/Explore/ExploreSession.cs) 持有玩家句柄。场景也在描述符里声明依赖 `player`。切换时先加载目标 DLL，以带 ID 的 `SceneRequest` 取得地图，成功后才释放旧区域及场景。若目标 DLL 或资产加载失败，修好文件后可再次选择。切换场景时终端检查旧实例、程序集与加载上下文的弱引用，三项应均为 `False`。玩家和一个场景共 **2 份资产、2 个订阅**，每个在线区域各加 1。区域句柄在离开时立即释放，弱引用在累计 16 个或离开场景时批量检查，退出时计数归零。
 
-[ExploreServer](Host/Explore/ExploreServer.cs) 串行处理输入。[共享契约](Host.Contracts/Exploration.cs) 传递高度网格、地标、碰撞体和玩家状态。玩家只保留各场景的位置、朝向、跳跃状态和拾取记录。浏览器的 [WebGL 2 渲染器](Host/Web/render.js) 进入场景时接收基础地图，区域集合和基础地图使用独立版本号。地形与碰撞共用同一网格和三角形划分。
+[ExploreServer](Host/Explore/ExploreServer.cs) 串行处理输入。[共享契约](Host.Contracts/Exploration.cs) 传递高度网格、地标、碰撞体和玩家状态。玩家只保留各场景的位置、朝向、跳跃状态、星芒和共鸣碑记录，传承位掩码由常驻玩家模块计算。浏览器的 [WebGL 2 渲染器](Host/Web/render.js) 进入场景时接收基础地图，区域集合和基础地图使用独立版本号。地形与碰撞共用同一网格和三角形划分。
 
 ### 不退出宿主，修改一处场景
 
@@ -111,7 +126,7 @@ Copy-Item Modules/ShrineSceneModule/bin/Release/net11.0/ShrineSceneModule.dll Ho
 
 ### 3D 自动验收
 
-用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩分区及城市 25 街区的二维预加载与卸载、边界滞回、碰撞、长距离往返、跨场景状态保留、全部十二枚星芒可达和卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
+用 `play3d.cmd` 部署过 Release 后，在 `DynamicModuleDemo/` 执行 `dotnet run --project Host -c Release --no-build -- --check3d`。用默认 `./build-modules.sh` 部署后执行 `dotnet run --project Host -- --check3d`。验收使用随附的玩家参数，检查移动、跳跃、碰撞、边界、海滩分区及城市 25 街区的二维预加载与卸载、边界滞回、碰撞、长距离往返、跨场景状态保留、全部十二枚星芒和十二座共鸣碑可达、三档传承、重置以及卸载回收。成功时输出 `ALL 3D CHECKS PASSED`。此项无需浏览器。
 
 ## 烽火隘口 · 回合制守城
 

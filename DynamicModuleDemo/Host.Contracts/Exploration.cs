@@ -27,6 +27,9 @@ public sealed record Landscape(string Name, string Sky, int Seed, string Zenith,
 public sealed record Prop(string Kind, float X, float Z, float Scale = 1, float Yaw = 0,
     float Radius = 0, float Height = 0, float HalfDepth = 0);
 
+// 共鸣碑是场景内的可调查支线目标。RequiresStars 使用当前场景的星芒位掩码。
+public sealed record Seal(Spot Spot, string Name, int RequiresStars = 0);
+
 public sealed record Region(string Id, string Name, float MinZ, float MaxZ,
     float MinX = -1_000_000, float MaxX = 1_000_000, Prop[]? Preview = null)
 {
@@ -54,6 +57,7 @@ public sealed class World(string id, Landscape style, Spot spawn)
     public float RegionRetain { get; init; } = 9;
     public float? Water { get; init; }
     public List<Spot> Stars { get; } = [];
+    public List<Seal> Seals { get; } = [];
     public List<Spot> Path { get; } = [];
     public List<Prop> Props { get; } = [];
     public List<Region> Regions { get; } = [];
@@ -95,10 +99,15 @@ public sealed class SceneRequest(string id)
 
 public sealed record PlayerInput(float Seconds = 0, float Forward = 0, float Right = 0,
     float Turn = 0, float Tilt = 0, bool Sprint = false, bool Jump = false, bool Home = false,
-    bool Restart = false);
+    bool Restart = false, bool Interact = false);
 
 public sealed record PlayerState(float X, float Y, float Z, float Yaw, float Pitch, float Heading,
-    float Speed, bool Airborne, int Mask, int Total);
+    float Speed, bool Airborne, int Mask, int Total)
+{
+    public int SealMask { get; init; }
+    public int SealTotal { get; init; }
+    public int MasteryMask { get; init; }
+}
 
 public sealed class PlayerFrame(World world, PlayerInput input)
 {

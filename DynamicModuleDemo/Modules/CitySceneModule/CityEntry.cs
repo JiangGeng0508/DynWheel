@@ -9,7 +9,13 @@ public sealed class CityEntry : IGameModule
         var world = new World(ctx.ModuleId, Landscape.Read(ctx.Assets, ctx.ModuleId), new(0, 112))
         {
             Limit = 120, Extent = 128, RegionPrefetch = 26, RegionRetain = 34,
-            Stars = { new(0, 96), new(96, 0), new(-96, -96) }
+            Stars = { new(0, 96), new(96, 0), new(-96, -96) },
+            Seals =
+            {
+                new(new(-22, 96), "北站回声"),
+                new(new(96, 22), "东街天台", 1),
+                new(new(-72, -72), "旧城心跳", 3)
+            }
         };
         world.Sculpt((_, _) => 0);
         string[] rows = ["北站", "创意", "中央", "花园", "南门"];

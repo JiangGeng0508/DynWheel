@@ -18,6 +18,12 @@ public sealed class AuroraEntry : IGameModule
                 new("bay", "浅海帆湾", -23, -6)
             },
             Stars = { new(0, 6), new(12, -5), new(-11, -10) },
+            Seals =
+            {
+                new(new(11, 20), "潮汐风铃"),
+                new(new(-15, -6), "珊瑚回声", 1),
+                new(new(15, -17), "帆影誓言", 3)
+            },
             Path = { new(-2, 31), new(0, 16), new(0, 6), new(-2, 1), new(0, -7), new(-11, -10) }
         };
 

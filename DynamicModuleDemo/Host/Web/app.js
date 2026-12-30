@@ -5,7 +5,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('game'),
     guide = $('guide'),
     scenes = [...document.querySelectorAll('[data-scene]')];
-const dots = [...document.querySelectorAll('#radar svg')];
+const dots = [...document.querySelectorAll('#radar .star-dot')],
+    sealDots = [...document.querySelectorAll('#radar .seal-dot')];
 const held = new Set();
 const controls = [
     'KeyW',
@@ -20,6 +21,7 @@ const controls = [
     'ArrowLeft',
     'ArrowRight',
     'KeyR',
+    'KeyE',
 ];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let graphics,
@@ -38,6 +40,7 @@ let drag,
     turn = 0,
     tilt = 0,
     jump = false,
+    interact = false,
     home = false,
     restart = false;
 let clock = 0,
@@ -89,7 +92,7 @@ function clearInput() {
     held.clear();
     drag = stick = null;
     forward = right = turn = tilt = 0;
-    jump = false;
+    jump = interact = false;
     $('pad').firstElementChild.style.transform = '';
 }
 function choose(id) {
@@ -110,6 +113,46 @@ function radar(p) {
             dz = z - p.z;
         place(dots[i], dx, dz, Math.min(2.06, 38 / Math.max(0.001, Math.hypot(dx, dz))));
     });
+    world.seals.forEach(({ spot: { x, z } }, i) => {
+        sealDots[i].style.display = p.sealMask & (1 << i) ? 'none' : 'block';
+        const dx = x - p.x,
+            dz = z - p.z;
+        place(sealDots[i], dx, dz, Math.min(2.06, 32 / Math.max(0.001, Math.hypot(dx, dz))));
+    });
+}
+
+function sealCount(mask) {
+    return mask.toString(2).replaceAll('0', '').length;
+}
+function updateSealPrompt(p) {
+    const prompt = $('prompt');
+    if (!world?.seals?.length || !p) {
+        prompt.hidden = true;
+        return;
+    }
+    let nearest = null,
+        distance = Infinity;
+    world.seals.forEach((seal, i) => {
+        if (p.sealMask & (1 << i)) return;
+        const dx = seal.spot.x - p.x,
+            dz = seal.spot.z - p.z,
+            d = Math.hypot(dx, dz);
+        if (d < distance) {
+            nearest = { seal, distance: d };
+            distance = d;
+        }
+    });
+    if (!nearest || nearest.distance > 3.8) {
+        prompt.hidden = true;
+        return;
+    }
+    const required = nearest.seal.requiresStars ?? 0;
+    const unlocked = (p.mask & required) === required;
+    prompt.hidden = false;
+    prompt.textContent = unlocked
+        ? 'E　调查「' + nearest.seal.name + '」'
+        : '「' + nearest.seal.name + '」　需要本境 ' + sealCount(required) + ' 枚星芒';
+    prompt.classList.toggle('locked', !unlocked);
 }
 
 let regionVersion = -1,
@@ -179,6 +222,15 @@ function accept(data) {
                       : '拾得星芒  +1',
                 next.total === 12 ? 6000 : 2100
             );
+        } else if (next.sealTotal > player.sealTotal) {
+            effect(260, 1180, 0.34, 0.1, 'triangle');
+            const unlocked = next.masteryMask & ~player.masteryMask;
+            notify(
+                unlocked & 1 ? '传承解锁 · 风行：奔跑速度提升' :
+                    unlocked & 2 ? '传承解锁 · 轻跃：跳跃高度提升' :
+                        unlocked & 4 ? '传承解锁 · 引星：拾取范围提升' : '调查共鸣碑  +1',
+                unlocked ? 4200 : 2100
+            );
         } else if (!player.airborne && next.airborne) effect(122, 371, 0.24, 0.071);
         else if (player.airborne && !next.airborne) effect(143, 46, 0.19, 0.061, 'triangle');
         if (!next.airborne && next.speed > 1) {
@@ -213,10 +265,17 @@ function accept(data) {
     player = next;
     $('mission').textContent = next.mask === 7 ? '本境已集齐' : '收集星芒';
     $('score').textContent = next.mask.toString(2).replaceAll('0', '').length + ' / 3';
+    $('seal-score').textContent = '碑 ' + sealCount(next.sealMask) + ' / 3';
+    $('seal-total').textContent = next.sealTotal + ' / 12';
+    const mastery = [next.masteryMask & 1 ? '风行' : '', next.masteryMask & 2 ? '轻跃' : '', next.masteryMask & 4 ? '引星' : '']
+        .filter(Boolean);
+    $('mastery').hidden = mastery.length === 0;
+    $('mastery').textContent = mastery.length ? '传承 · ' + mastery.join('　') : '';
     $('total').textContent = next.total + ' / 12';
     $('restart').hidden = next.total !== 12;
     streamingMap(next, data.streaming);
     radar(player);
+    updateSealPrompt(player);
 }
 
 async function post(path, data) {
@@ -240,6 +299,7 @@ async function send() {
         tilt: tilt + (down('ArrowDown') - down('ArrowUp')) * seconds * 1.52,
         sprint: held.has('ShiftLeft') || held.has('ShiftRight') || Math.hypot(right, forward) > 0.91,
         jump,
+        interact,
         home,
         restart,
         seconds,
@@ -249,6 +309,7 @@ async function send() {
         !home &&
         !restart &&
         !jump &&
+        !interact &&
         !input.turn &&
         !input.tilt &&
         !input.forward &&
@@ -264,7 +325,7 @@ async function send() {
     busy = true;
     pendingScene = null;
     elapsed = turn = tilt = 0;
-    jump = home = restart = false;
+    jump = interact = home = restart = false;
     try {
         const data = await post('/input', { revision, regionVersion, scene, input });
         if (!ended && !lost) {
@@ -296,7 +357,9 @@ function frame(ms) {
     pose.airborne = player.airborne;
     pose.speed = player.speed;
     pose.mask = player.mask;
+    pose.sealMask = player.sealMask;
     clock += dt * (reduced ? 0.26 : 1);
+    updateSealPrompt(pose);
     graphics.draw(pose, clock, dt);
 }
 
@@ -327,6 +390,7 @@ window.addEventListener('keydown', (e) => {
     held.add(e.code);
     if (e.repeat) return;
     if (e.code === 'Space') jump = true;
+    if (e.code === 'KeyE') interact = true;
     if (e.code === 'KeyR') {
         clearInput();
         home = true;
@@ -370,6 +434,7 @@ pad.addEventListener('lostpointercapture', () => {
     pad.firstElementChild.style.transform = '';
 });
 $('jump').onpointerdown = () => (jump = true);
+$('interact').onpointerdown = () => (interact = true);
 for (const b of scenes) b.onclick = () => choose(b.dataset.scene);
 $('help').onclick = $('resume').onclick = $('close').onclick = showGuide;
 $('audio').onclick = () => {

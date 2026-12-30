@@ -11,6 +11,12 @@ public sealed class DunesEntry : IGameModule
         {
             Water = -0.6f,
             Stars = { new(0, 7), new(-14, -4), new(13, 0) },
+            Seals =
+            {
+                new(new(0, 20), "晨辉石阵"),
+                new(new(-8, 8), "沙海回声", 1),
+                new(new(8, -4), "王陵余烬", 3)
+            },
             Path = { new(3, 32), new(0, 17), new(0, 7), new(1, 2), new(0, -6), new(0, -17) }
         };
         world.Sculpt((x, z) =>

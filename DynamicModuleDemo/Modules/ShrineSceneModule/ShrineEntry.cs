@@ -11,6 +11,12 @@ public sealed class ShrineEntry : IGameModule
         {
             Water = -0.29f,
             Stars = { new(0, 6), new(-11, 0), new(7, -14) },
+            Seals =
+            {
+                new(new(8, 12), "风铃回廊"),
+                new(new(-10, -9), "枫桥回声", 1),
+                new(new(13, -18), "月影石庭", 3)
+            },
             Path = { new(0, 32), new(0, 7), new(-0.6f, 3), new(0, -3), new(0, -15), new(-4, -20) }
         };
         world.Sculpt((x, z) =>

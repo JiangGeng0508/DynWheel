@@ -238,6 +238,12 @@ export function landscape(w) {
         mesh.tube(s.x, y + 0.084, s.z, 0.65, 0.58, 0.064, 0xf7bc58, 12, 0.6);
         mesh.tube(s.x, y + 0.146, s.z, 0.54, 0.54, 0.013, 0x344351, 12);
     }
+    for (const { spot } of w.seals) {
+        const y = ground(w, spot.x, spot.z);
+        mesh.tube(spot.x, y - 0.12, spot.z, 0.6, 0.52, 0.2, 0x41606e, 8);
+        mesh.tube(spot.x, y + 0.08, spot.z, 0.36, 0.31, 1.02, 0x5f8b8e, 6);
+        mesh.ring(spot.x, y + 1.1, spot.z, 0.42, 0.025, 0x7eddd1, 0, 16, 0.8);
+    }
     return new Float32Array(mesh.data);
 }
 
@@ -273,6 +279,18 @@ export function actors(w, p, t, phase, speed, bursts) {
                 1
             );
         }
+    }
+    for (let i = 0; i < w.seals.length; i++) {
+        const { spot } = w.seals[i],
+            y = ground(w, spot.x, spot.z) + 1.12 + 0.08 * sin(t * 1.7 + i);
+        if (p.sealMask & (1 << i)) {
+            m.ring(spot.x, y, spot.z, 0.46, 0.035, 0x7dffe4, 0, 18, 1);
+            continue;
+        }
+        lights.push(spot.x, y, spot.z, 2.4, 0.35, 0.7, 0.12);
+        m.ring(spot.x, y, spot.z, 0.48, 0.034, 0x8ef4df, t * 0.6 + i, 20, 1);
+        m.ring(spot.x, y, spot.z, 0.68, 0.018, 0x4cc9d4, -t * 0.45 - i, 20, 0.85);
+        m.orb(spot.x, y, spot.z, 0.13, 0.18, 0.13, 0xbaffec, 5, 2, 1);
     }
     for (const b of bursts) {
         const age = t - b.start;
